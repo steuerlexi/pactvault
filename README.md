@@ -78,9 +78,11 @@ docker run -d --name pactvault -p 8080:8080 \
   pactvault
 ```
 
-> **Troubleshooting — Volume-Rechte:** Wenn ein Volume noch von einem älteren
-> Image stammt und beim Speichern 500er-Fehler („… fehlgeschlagen") auftreten,
-> einmalig berechtigen:
+> **Troubleshooting — Volume-Rechte:** Der Container läuft als uid 1000. Wenn
+> beim Speichern 500er-Fehler („… fehlgeschlagen" / „interner Fehler") auftreten,
+> fehlen wahrscheinlich Schreibrechte — typische Ursachen: ein Volume von einem
+> älteren Image, oder manuelle DB-Kopien mit `docker cp` (läuft als root).
+> Einmalig berechtigen:
 > `docker run --rm -v pactvault-data:/data alpine chown -R 1000:1000 /data`
 
 ## Entwicklung
