@@ -5,6 +5,7 @@
 	import Login from './lib/views/Login.svelte'
 	import Home from './lib/views/Home.svelte'
 	import Detail from './lib/views/Detail.svelte'
+	import ContractForm from './lib/views/ContractForm.svelte'
 
 	// auth: null = prüfe, false = Login zeigen, true = App zeigen
 	let authed = $state(null)
@@ -30,8 +31,9 @@
 
 	const segs = $derived($route.path.split('/').filter(Boolean))
 	const contractId = $derived(
-		segs[0] === 'contract' && segs[1] && !segs[2] ? segs[1] : null
+		segs[0] === 'contract' && segs[1] && segs[1] !== 'new' && !segs[2] ? segs[1] : null
 	)
+	const isNew = $derived(segs[0] === 'contract' && segs[1] === 'new')
 	const editId = $derived(
 		segs[0] === 'contract' && segs[1] && segs[2] === 'edit' ? segs[1] : null
 	)
@@ -45,6 +47,9 @@
 	<div class="app">
 		<header class="topbar">
 			<button class="brand" onclick={() => navigate('/')}>PactPilot</button>
+			<button class="new-btn" onclick={() => navigate('/contract/new')} title="Neuen Vertrag anlegen">
+				+ Neu
+			</button>
 			<nav>
 				<button class={$route.path === '/' ? 'active' : ''} onclick={() => navigate('/')}>Verträge</button>
 				<button class={$route.path === '/stats' ? 'active' : ''} onclick={() => navigate('/stats')}>Statistik</button>
@@ -56,13 +61,12 @@
 		<main>
 			{#if $route.path === '/'}
 				<Home />
+			{:else if isNew}
+				<ContractForm />
 			{:else if contractId}
 				<Detail id={contractId} />
 			{:else if editId}
-				<div class="placeholder">
-					<h2>Vertrag bearbeiten</h2>
-					<p class="muted">Das Formular folgt in C-04.</p>
-				</div>
+				<ContractForm id={editId} />
 			{:else if $route.path === '/stats'}
 				<div class="placeholder">
 					<h2>Statistik</h2>
@@ -107,6 +111,20 @@
 		color: var(--accent);
 		cursor: pointer;
 		padding: 0;
+	}
+	.new-btn {
+		border: 1px solid var(--accent);
+		background: transparent;
+		color: var(--accent);
+		padding: 0.35rem 0.75rem;
+		border-radius: 8px;
+		cursor: pointer;
+		font-size: 0.85rem;
+		font-weight: 600;
+	}
+	.new-btn:hover {
+		background: var(--accent);
+		color: #fff;
 	}
 	.topbar nav {
 		display: flex;
