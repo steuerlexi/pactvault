@@ -80,7 +80,8 @@ func (s *Server) Handler() http.Handler {
 		mux.Handle("/", http.HandlerFunc(s.handleSPA))
 	}
 
-	return mux
+	// CORS für die Android-App (anderer Origin, Cookies nötig).
+	return s.corsMiddleware(mux)
 }
 
 // handleHealth antwortet mit 200 (REQ-082).

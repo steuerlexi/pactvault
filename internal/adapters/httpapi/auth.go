@@ -46,12 +46,18 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	setSessionCookie(w, r, token, expiry)
-	writeJSON(w, http.StatusOK, map[string]any{"status": "ok"})
+	// Token zusätzlich im Body zurückgeben — die Android-App (WebView) kann
+	// Cross-Origin-Cookies (SameSite=Lax) nicht senden und nutzt stattdessen
+	// den Authorization-Header (siehe requireAuth).
+	writeJSON(w, http.StatusOK, map[string]any{"status": "ok", "token": token})
 }
 
 // handleLogout beendet die Session (REQ-041).
 func (s *Server) handleLogout(w http.ResponseWriter, r *http.Request) {
-	if cookie, err := r.Cookie(SessionCookieName); err == nil && cookie.Value != "" {
+	// Token aus Header ODER Cookie entfernen.
+	if token := bearerToken(r); token != "" {
+		s.sessions.Delete(token)
+	} else if cookie, err := r.Cookie(SessionCookieName); err == nil && cookie.Value != "" {
 		s.sessions.Delete(cookie.Value)
 	}
 	http.SetCookie(w, &http.Cookie{
@@ -97,4 +103,15 @@ func newToken() (string, error) {
 		return "", err
 	}
 	return base64.RawURLEncoding.EncodeToString(b), nil
+}
+
+// bearerToken extrahiert das Token aus dem Authorization-Header
+// (Format: "Bearer <token>"). Liefert "" wenn keiner gesetzt ist.
+func bearerToken(r *http.Request) string {
+	const prefix = "Bearer "
+	h := r.Header.Get("Authorization")
+	if len(h) > len(prefix) && h[:len(prefix)] == prefix {
+		return h[len(prefix):]
+	}
+	return ""
 }
