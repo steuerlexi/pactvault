@@ -57,6 +57,9 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("PUT /api/contracts/{id}", s.requireAuth(http.HandlerFunc(s.handleUpdateContract)))
 	mux.Handle("DELETE /api/contracts/{id}", s.requireAuth(http.HandlerFunc(s.handleDeleteContract)))
 
+	mux.Handle("GET /api/categories", s.requireAuth(http.HandlerFunc(s.handleListCategories)))
+	mux.Handle("POST /api/categories", s.requireAuth(http.HandlerFunc(s.handleCreateCategory)))
+
 	return mux
 }
 
