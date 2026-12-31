@@ -95,7 +95,7 @@
 	{:else}
 		<div class="grid">
 			{#each contracts as c (c.id)}
-				<ContractTile {c} categoryColor={categoryColor[c.category]} />
+				<ContractTile contract={c} categoryColor={categoryColor[c.category]} />
 			{/each}
 		</div>
 	{/if}
