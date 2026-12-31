@@ -3,6 +3,7 @@ package sqlite
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -25,7 +26,7 @@ func NewContractRepo(db *sql.DB) *Repo {
 var _ core.ContractRepo = (*Repo)(nil)
 
 const contractCols = `id, name, category, provider, cost, cycle, next_payment,
-	logo, url, details, status, last_reminder_date, created_at, updated_at`
+	logo, url, details, status, last_reminder_date, created_at, updated_at, attributes`
 
 // List liefert Contracts, gefiltert nach Kategorie/Status/Freitext (REQ-012..014).
 func (r *Repo) List(ctx context.Context, f core.Filter) ([]core.Contract, error) {
@@ -90,11 +91,11 @@ func (r *Repo) Create(ctx context.Context, c core.Contract) (core.Contract, erro
 	c.UpdatedAt = now
 	res, err := r.db.ExecContext(ctx,
 		`INSERT INTO contracts (name, category, provider, cost, cycle, next_payment,
-			logo, url, details, status, last_reminder_date, created_at, updated_at)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			logo, url, details, status, last_reminder_date, created_at, updated_at, attributes)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		c.Name, c.Category, c.Provider, c.Cost, string(c.Cycle), dateStr(c.NextPayment),
 		c.Logo, c.URL, c.Details, string(c.Status), dateStr(c.LastReminderDate),
-		now.Format(time.RFC3339), now.Format(time.RFC3339),
+		now.Format(time.RFC3339), now.Format(time.RFC3339), attrsJSON(c.Attributes),
 	)
 	if err != nil {
 		return core.Contract{}, fmt.Errorf("create contract: %w", err)
@@ -112,11 +113,11 @@ func (r *Repo) Update(ctx context.Context, c core.Contract) (core.Contract, erro
 	c.UpdatedAt = time.Now().UTC()
 	res, err := r.db.ExecContext(ctx,
 		`UPDATE contracts SET name=?, category=?, provider=?, cost=?, cycle=?, next_payment=?,
-			logo=?, url=?, details=?, status=?, last_reminder_date=?, updated_at=?
+			logo=?, url=?, details=?, status=?, last_reminder_date=?, updated_at=?, attributes=?
 		 WHERE id=?`,
 		c.Name, c.Category, c.Provider, c.Cost, string(c.Cycle), dateStr(c.NextPayment),
 		c.Logo, c.URL, c.Details, string(c.Status), dateStr(c.LastReminderDate),
-		c.UpdatedAt.Format(time.RFC3339), c.ID,
+		c.UpdatedAt.Format(time.RFC3339), attrsJSON(c.Attributes), c.ID,
 	)
 	if err != nil {
 		return core.Contract{}, fmt.Errorf("update contract: %w", err)
@@ -182,11 +183,12 @@ func scanContract(row scanner) (core.Contract, error) {
 		lastReminder sql.NullString
 		createdAt    string
 		updatedAt    string
+		attributes   string
 	)
 	err := row.Scan(
 		&c.ID, &c.Name, &c.Category, &c.Provider, &c.Cost, &cycle,
 		&nextPayment, &c.Logo, &c.URL, &c.Details, &status,
-		&lastReminder, &createdAt, &updatedAt,
+		&lastReminder, &createdAt, &updatedAt, &attributes,
 	)
 	if err != nil {
 		return core.Contract{}, err
@@ -205,7 +207,35 @@ func scanContract(row scanner) (core.Contract, error) {
 	}
 	c.CreatedAt, _ = time.Parse(time.RFC3339, createdAt)
 	c.UpdatedAt, _ = time.Parse(time.RFC3339, updatedAt)
+	c.Attributes, err = parseAttrs(attributes)
+	if err != nil {
+		return core.Contract{}, err
+	}
 	return c, nil
+}
+
+// attrsJSON serialisiert Attributliste als JSON-Array ("[]" wenn leer).
+func attrsJSON(attrs []core.Attribute) string {
+	if len(attrs) == 0 {
+		return "[]"
+	}
+	b, err := json.Marshal(attrs)
+	if err != nil {
+		return "[]"
+	}
+	return string(b)
+}
+
+// parseAttrs deserialisiert das Attribut-JSON ("" → leere Liste).
+func parseAttrs(s string) ([]core.Attribute, error) {
+	attrs := []core.Attribute{}
+	if s == "" {
+		return attrs, nil
+	}
+	if err := json.Unmarshal([]byte(s), &attrs); err != nil {
+		return nil, fmt.Errorf("parse attributes: %w", err)
+	}
+	return attrs, nil
 }
 
 // dateStr konvertiert *time.Time in ein ISO-Datum (oder nil).

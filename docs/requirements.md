@@ -104,3 +104,13 @@ Jedes Requirement hat eine ID für Traceability (→ `docs/design.md`, `STORIES.
 | REQ-090 | M | `internal/core/` hat keine IO-/Framework-Imports; `internal/adapters/` sind dünne Wrapper. |
 | REQ-091 | M | Fake-Interfaces für jede externe Abhängigkeit (`FakeContractRepo`, `FakeNotifier`, `FakeClock`, `FakeSessionStore`). |
 | REQ-092 | M | Tests-first: `go test ./...` grün **ohne** echte DB/Netzwerk/Uhr. |
+## 12. Vertrag-Attribute (Phase I)
+
+| ID | Prio | Requirement |
+|----|------|-------------|
+| REQ-093 | M | Verträge haben eine geordnete Liste freier Attribute (`Schlüssel`, `Typ` ∈ {text, number, date}, `Wert`), maximal 20 pro Vertrag. |
+| REQ-094 | M | Attribute werden in `core/` validiert: Schlüssel ≤ 40 und Wert ≤ 200 Zeichen (beide nicht leer), gültiger Typ, number-Wert als Zahl parsebar, date-Wert als `YYYY-MM-DD`, keine Doppel-Schlüssel (case-insensitiv) im selben Vertrag. |
+| REQ-095 | M | Duplikat-Hinweis: Die Detail-Ansicht listet andere **aktive** Verträge, die dasselbe Attribut (Schlüssel case-insensitiv; Wert typsensitiv normalisiert: text case-insensitiv, number als Zahl, date exakt) teilen. |
+| REQ-096 | M | Vertragsformular: Attribut-Editor mit Typ-Wahl, Schlüsseleingabe inkl. Auto-Vorschlägen bereits bekannter Schlüssel und typ-gerechter Werteingabe. |
+| REQ-097 | M | JSON-Export/-Import enthält Attribute; CSV bleibt unverändert (keine Attribut-Spalten, dokumentiert). |
+| REQ-098 | M | Bestandsdaten bleiben kompatibel: vorhandene Verträge haben leere Attribute; Migration ist idempotent. |
