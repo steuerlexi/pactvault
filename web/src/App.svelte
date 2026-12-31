@@ -1,9 +1,10 @@
 <script>
 	import { onMount } from 'svelte'
-	import { route, navigate, param } from './lib/router.js'
+	import { route, navigate } from './lib/router.js'
 	import { api } from './lib/api.js'
 	import Login from './lib/views/Login.svelte'
 	import Home from './lib/views/Home.svelte'
+	import Detail from './lib/views/Detail.svelte'
 
 	// auth: null = prüfe, false = Login zeigen, true = App zeigen
 	let authed = $state(null)
@@ -27,7 +28,13 @@
 		navigate('/')
 	}
 
-	const contractId = $derived(param($route.path, '/contract/'))
+	const segs = $derived($route.path.split('/').filter(Boolean))
+	const contractId = $derived(
+		segs[0] === 'contract' && segs[1] && !segs[2] ? segs[1] : null
+	)
+	const editId = $derived(
+		segs[0] === 'contract' && segs[1] && segs[2] === 'edit' ? segs[1] : null
+	)
 </script>
 
 {#if authed === null}
@@ -50,9 +57,11 @@
 			{#if $route.path === '/'}
 				<Home />
 			{:else if contractId}
+				<Detail id={contractId} />
+			{:else if editId}
 				<div class="placeholder">
-					<h2>Vertrag #{contractId}</h2>
-					<p class="muted">Detail-Ansicht mit Markdown folgt in C-03.</p>
+					<h2>Vertrag bearbeiten</h2>
+					<p class="muted">Das Formular folgt in C-04.</p>
 				</div>
 			{:else if $route.path === '/stats'}
 				<div class="placeholder">
