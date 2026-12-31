@@ -468,3 +468,35 @@ als Kompatibilitäts-Alias bestehen.
 (Auswahl/Präferenz/Fallback/keine-URL), `fetchLatestRelease` (Asset-Extraktion
 + Fehler→null, `fetch` gestubbt), `compareVersions` (Regression). Keine neuen
 Deps, kein externer Netzwerkservice.
+
+## 18. Vertrag-UX (Phase J-01, REQ-101…REQ-102)
+
+### Direkt editierbar öffnen
+
+`/contract/{id}` rendert `ContractForm` (nicht mehr die frühere read-only
+`Detail.svelte`, die gelöscht wurde). Die Kachel navigiert unverändert auf
+`/contract/{id}` — nur das Ziel ändert sich. Alt-Link `/contract/{id}/edit`
+bleibt als Alias erhalten. Nach dem Speichern bleibt der Nutzer im View
+(„✓ Gespeichert"-Feedback) statt zu navigieren.
+
+`ContractForm` lädt seine Daten als **`$effect`** (statt `onMount`): Svelte 5
+reused die Component-Instanz bei ID-Wechsel ohne Remount (Duplikat-Link von
+Vertrag A → B, Speichern → neuer Vertrag); nur `onMount` ließe alte Daten
+hängen. Duplikat-Hinweis (I-02) und Attribut-Editor zieht der Form mit.
+
+### Markdown-Editor
+
+- `web/src/lib/markdown-tools.js` — **pure** Transformationen
+  (`wrapSelection`, `prefixLines`, `insertLink`), keine DOM-Abhängigkeit →
+  `node --test`-unit-testbar (9 Tests).
+- `web/src/lib/components/MarkdownEditor.svelte` — Textarea + Toolbar +
+  Live-Vorschau via `marked` (bereits vorhandene Dependency, keine neuen
+  Deps). Value als `$bindable()`-Prop. Auf ≥700px Side-by-Side, sonst
+  gestapelt (Android).
+- Toolbar-Transformationen setzen die Selection nach dem Svelte-Update via
+  `requestAnimationFrame` zurück.
+
+### Duplikat-Links
+
+Hash-Links (`#/contract/{id}`) — der Hash-Router (design §11) löst sie auf;
+beim Hash-Wechsel läuft der `$effect`-Reload von `ContractForm` erneut.

@@ -6,7 +6,6 @@
 	import { APP_VERSION } from './lib/version.js'
 	import Login from './lib/views/Login.svelte'
 	import Home from './lib/views/Home.svelte'
-	import Detail from './lib/views/Detail.svelte'
 	import ContractForm from './lib/views/ContractForm.svelte'
 	import Settings from './lib/views/Settings.svelte'
 	import Stats from './lib/views/Stats.svelte'
@@ -111,8 +110,10 @@
 			{:else if isNew}
 				<ContractForm />
 			{:else if contractId}
-				<Detail id={contractId} />
+				<!-- J-01: Klick auf einen Vertrag öffnet ihn direkt editierbar. -->
+				<ContractForm id={contractId} />
 			{:else if editId}
+				<!-- Alt-Link-Kompatibilität: /contract/{id}/edit → derselbe View. -->
 				<ContractForm id={editId} />
 			{:else if $route.path === '/stats'}
 				<Stats />

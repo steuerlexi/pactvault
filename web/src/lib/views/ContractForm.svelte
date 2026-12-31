@@ -1,9 +1,14 @@
 <script>
-	import { onMount } from 'svelte'
+	// Vertrag-Formular — simultan die direkt bearbeitbare Vertrag-Ansicht (J-01).
+	// `/contract/{id}` rendert diese Komponente (statt der früheren read-only
+	// Detail-Ansicht): Ein Klick auf einen Vertrag öffnet ihn direkt editierbar.
+	// Details werden mit dem MarkdownEditor (Live-Vorschau) erfasst.
 	import { api } from '../api.js'
 	import { navigate } from '../router.js'
+	import { formatAttrValue } from '../format.js'
 	import Icon from '../components/Icon.svelte'
 	import IconPicker from '../components/IconPicker.svelte'
+	import MarkdownEditor from '../components/MarkdownEditor.svelte'
 	import { searchIcons, isIconName } from '../icons.js'
 
 	let { id } = $props() // null = neu, otherwise = edit
@@ -23,13 +28,18 @@
 	})
 
 	let categories = $state([])
-	let loading = $state(false)
+	let loading = $state(true)
 	let error = $state('')
 	let submitting = $state(false)
+	let justSaved = $state(false)
 
 	// Attribut-Editor (Story I-02): bekannte Schlüssel aus allen Verträgen
 	// als Auto-Vorschlag (datalist).
 	let knownAttrKeys = $state([])
+
+	// Duplikat-Hinweis (aus I-02, jetzt hier im Editier-View): andere aktive
+	// Verträge mit mindestens gleichem Attribut.
+	let duplicates = $state([])
 
 	function addAttr() {
 		form.attributes.push({ key: '', type: 'text', value: '' })
@@ -64,39 +74,77 @@
 		showLogoPicker = false
 	}
 
-	onMount(async () => {
-		loading = true
-		try {
-			categories = (await api.listCategories()) || []
-			// Bekannte Attribut-Schlüssel für Auto-Vervollständigung sammeln.
-			const all = (await api.listContracts()) || []
-			const keys = new Set()
-			for (const c of all) {
-				for (const a of c.attributes || []) {
-					if (a.key) keys.add(a.key)
+	// Laden als $effect (statt onMount): Svelte 5 reused die Component-Instanz
+	// bei ID-Wechsel ohne Remount (z. B. Duplikat-Link von Vertrag A zu B oder
+	// Speichern → neuer Vertrag). Nur onMount ließe alte Daten hängen.
+	$effect(() => {
+		const currentId = id
+		let cancelled = false
+		async function load() {
+			loading = true
+			error = ''
+			duplicates = []
+			try {
+				categories = (await api.listCategories()) || []
+				// Bekannte Attribut-Schlüssel für Auto-Vervollständigung sammeln.
+				const all = (await api.listContracts()) || []
+				const keys = new Set()
+				for (const c of all) {
+					for (const a of c.attributes || []) {
+						if (a.key) keys.add(a.key)
+					}
 				}
-			}
-			knownAttrKeys = [...keys].sort((a, b) => a.localeCompare(b))
-			if (id) {
-				const c = await api.getContract(id)
-				form = {
-					name: c.name || '',
-					category: c.category || '',
-					provider: c.provider || '',
-					cost: c.cost || 0,
-					cycle: c.cycle || 'monatlich',
-					next_payment: c.next_payment ? c.next_payment.split('T')[0] : '',
-					logo: c.logo || '',
-					url: c.url || '',
-					details: c.details || '',
-					status: c.status || 'active',
-					attributes: (c.attributes || []).map((a) => ({ ...a })),
+				if (cancelled) return
+				knownAttrKeys = [...keys].sort((a, b) => a.localeCompare(b))
+
+				if (currentId) {
+					const c = await api.getContract(currentId)
+					if (cancelled) return
+					form = {
+						name: c.name || '',
+						category: c.category || '',
+						provider: c.provider || '',
+						cost: c.cost || 0,
+						cycle: c.cycle || 'monatlich',
+						next_payment: c.next_payment ? c.next_payment.split('T')[0] : '',
+						logo: c.logo || '',
+						url: c.url || '',
+						details: c.details || '',
+						status: c.status || 'active',
+						attributes: (c.attributes || []).map((a) => ({ ...a })),
+					}
+					// Duplikat-Hinweis (andere aktive Verträge mit gleichem Attribut).
+					try {
+						const dup = await api.contractDuplicates(currentId)
+						if (!cancelled) duplicates = (dup && dup.matches) || []
+					} catch {
+						duplicates = []
+					}
+				} else if (!cancelled) {
+					// Neuer Vertrag: Formular zurücksetzen.
+					form = {
+						name: '',
+						category: '',
+						provider: '',
+						cost: 0,
+						cycle: 'monatlich',
+						next_payment: '',
+						logo: '',
+						url: '',
+						details: '',
+						status: 'active',
+						attributes: [],
+					}
 				}
+			} catch (err) {
+				if (!cancelled) error = err.message
+			} finally {
+				if (!cancelled) loading = false
 			}
-		} catch (err) {
-			error = err.message
-		} finally {
-			loading = false
+		}
+		load()
+		return () => {
+			cancelled = true
 		}
 	})
 
@@ -117,7 +165,10 @@
 			}
 			if (id) {
 				await api.updateContract(id, payload)
-				navigate('/contract/' + id)
+				// Direkt editierbarer View: nach dem Speichern auf dem Formular
+				// bleiben (kurzes Feedback), nicht navigieren.
+				justSaved = true
+				setTimeout(() => (justSaved = false), 2000)
 			} else {
 				const created = await api.createContract(payload)
 				navigate('/contract/' + created.id)
@@ -130,17 +181,31 @@
 	}
 
 	function cancel() {
-		if (id) {
-			navigate('/contract/' + id)
-		} else {
+		navigate('/')
+	}
+
+	async function del() {
+		const label = form.name || 'Diesen Vertrag'
+		if (!confirm(`"${label}" wirklich löschen?`)) return
+		try {
+			await api.deleteContract(id)
 			navigate('/')
+		} catch (err) {
+			error = err.message
 		}
 	}
 </script>
 
 <section class="form-view">
-	<button class="back" onclick={cancel}>← Abbrechen</button>
-	<h2>{id ? 'Vertrag bearbeiten' : 'Neuer Vertrag'}</h2>
+	<div class="header-row">
+		<button class="back" onclick={cancel}>← Zurück</button>
+		<h2>{id ? (loading ? 'Lädt …' : form.name || 'Vertrag') : 'Neuer Vertrag'}</h2>
+		{#if id}
+			<button class="delete-icon" onclick={del} title="Vertrag löschen" aria-label="Vertrag löschen">
+				🗑
+			</button>
+		{/if}
+	</div>
 
 	{#if loading}
 		<p class="muted center">Lädt …</p>
@@ -302,15 +367,37 @@
 				<button type="button" class="attr-add" onclick={addAttr}>+ Attribut hinzufügen</button>
 			</div>
 
+			{#if duplicates.length > 0}
+				<div class="duplicates">
+					<h3>⚠ Möglicher doppelter Schutz</h3>
+					<p class="muted small">
+						Aktive Verträge mit mindestens einem gleichen Attribut:
+					</p>
+					{#each duplicates as m}
+						<div class="dup-match">
+							<span class="dup-attr">
+								<strong>{m.attribute.key}:</strong> {formatAttrValue(m.attribute)}
+							</span>
+							<span class="dup-contracts">
+								{#each m.contracts as c, ci}
+									{#if ci > 0}, {/if}
+									<a href="#/contract/{c.id}">{c.name}</a>
+								{/each}
+							</span>
+						</div>
+					{/each}
+				</div>
+			{/if}
+
 			<label>
 				Website-URL
 				<input type="url" bind:value={form.url} placeholder="https://…" />
 			</label>
 
-			<label>
-				Details (Markdown)
-				<textarea bind:value={form.details} rows="6" placeholder="Notizen, Kündigungsfrist, …"></textarea>
-			</label>
+			<div class="details-field">
+				<span class="details-title">Details (Markdown)</span>
+				<MarkdownEditor bind:value={form.details} />
+			</div>
 
 			{#if error}
 				<p class="error">{error}</p>
@@ -318,7 +405,7 @@
 
 			<div class="actions">
 				<button type="submit" disabled={submitting}>
-					{submitting ? 'Speichert …' : id ? 'Aktualisieren' : 'Anlegen'}
+					{submitting ? 'Speichert …' : justSaved ? '✓ Gespeichert' : id ? 'Aktualisieren' : 'Anlegen'}
 				</button>
 				<button type="button" onclick={cancel} disabled={submitting}>Abbrechen</button>
 			</div>
@@ -330,6 +417,12 @@
 	.form-view {
 		padding: 1rem;
 	}
+	.header-row {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		margin-bottom: 1rem;
+	}
 	.back {
 		border: none;
 		background: transparent;
@@ -337,10 +430,31 @@
 		cursor: pointer;
 		font-size: 0.95rem;
 		padding: 0;
-		margin-bottom: 1rem;
+		flex-shrink: 0;
 	}
-	h2 {
-		margin: 0 0 1rem;
+	.header-row h2 {
+		margin: 0;
+		flex: 1;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-size: 1.3rem;
+	}
+	/* Dezentles Löschen (J-01): keine prominente Fläche, erst bei Hover rot */
+	.delete-icon {
+		border: none;
+		background: transparent;
+		color: var(--muted);
+		font-size: 1.1rem;
+		cursor: pointer;
+		padding: 0.25rem 0.5rem;
+		border-radius: 8px;
+		flex-shrink: 0;
+	}
+	.delete-icon:hover {
+		color: var(--danger);
+		background: rgba(244, 67, 54, 0.1);
 	}
 	.form {
 		display: flex;
@@ -516,5 +630,47 @@
 		color: var(--accent);
 		cursor: pointer;
 		font-size: 0.9rem;
+	}
+	.details-field {
+		display: flex;
+		flex-direction: column;
+		gap: 0.25rem;
+	}
+	.details-title {
+		font-size: 0.9rem;
+		color: var(--muted);
+	}
+	.duplicates {
+		padding: 1rem;
+		border-radius: 12px;
+		background: rgba(255, 152, 0, 0.08);
+		border: 1px solid rgba(255, 152, 0, 0.4);
+	}
+	.duplicates h3 {
+		margin: 0 0 0.25rem;
+		font-size: 1rem;
+		color: #ff9800;
+	}
+	.dup-match {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem 0.75rem;
+		align-items: baseline;
+		padding: 0.4rem 0;
+		border-top: 1px solid rgba(255, 152, 0, 0.2);
+	}
+	.dup-match:first-of-type {
+		border-top: none;
+	}
+	.dup-attr {
+		font-size: 0.9rem;
+	}
+	.dup-contracts a {
+		color: var(--accent);
+		text-decoration: none;
+		font-weight: 600;
+	}
+	.dup-contracts a:hover {
+		text-decoration: underline;
 	}
 </style>
