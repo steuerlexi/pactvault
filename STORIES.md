@@ -11,18 +11,18 @@ Jede Story = eigener Branch `feature/<id>-<slug>`, **Tests zuerst**, QA-Gate vor
 ### Phase A — Foundation (sequenziell, Basis)
 | ID | Titel | Status | Abhängig von |
 |----|-------|--------|--------------|
-| A-01 | Projekt-Scaffold & Tooling | Geplant | — |
-| A-02 | Core-Domänenmodell + Ports + Fakes | Geplant | A-01 |
-| A-03 | SQLite-Adapter (Repos + Migration) | Geplant | A-02 |
-| A-04 | HTTP-Skeleton + Config + Health | Geplant | A-02 |
+| A-01 | Projekt-Scaffold & Tooling | Erledigt | — |
+| A-02 | Core-Domänenmodell + Ports + Fakes | Erledigt | A-01 |
+| A-03 | SQLite-Adapter (Repos + Migration) | Erledigt | A-02 |
+| A-04 | HTTP-Skeleton + Config + Health | Erledigt | A-02 |
 
 ### Phase B — Kern (nach A, teils parallel)
 | ID | Titel | Status | Abhängig von |
 |----|-------|--------|--------------|
-| B-01 | Auth (bcrypt, Session, Login/Logout, Middleware) | Geplant | A-04 |
-| B-02 | Contract-CRUD-API | Geplant | A-03, B-01 |
-| B-03 | Kategorie- & Filter-API | Geplant | A-03, B-01 |
-| B-04 | Cost/Summary-Core + Endpoint | Geplant | A-02, B-01 |
+| B-01 | Auth (bcrypt, Session, Login/Logout, Middleware) | Erledigt | A-04 |
+| B-02 | Contract-CRUD-API | Erledigt | A-03, B-01 |
+| B-03 | Kategorie- & Filter-API | Erledigt | A-03, B-01 |
+| B-04 | Cost/Summary-Core + Endpoint | Erledigt | A-02, B-01 |
 
 ### Phase C — Frontend (parallel zu B, sobald API-Vertrag steht)
 | ID | Titel | Status | Abhängig von |
