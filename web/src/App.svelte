@@ -7,6 +7,7 @@
 	import Detail from './lib/views/Detail.svelte'
 	import ContractForm from './lib/views/ContractForm.svelte'
 	import Settings from './lib/views/Settings.svelte'
+	import Stats from './lib/views/Stats.svelte'
 
 	// auth: null = prüfe, false = Login zeigen, true = App zeigen
 	let authed = $state(null)
@@ -69,10 +70,7 @@
 			{:else if editId}
 				<ContractForm id={editId} />
 			{:else if $route.path === '/stats'}
-				<div class="placeholder">
-					<h2>Statistik</h2>
-					<p class="muted">Statistiken folgen in D-01.</p>
-				</div>
+				<Stats />
 			{:else if $route.path === '/settings'}
 				<Settings />
 			{:else}
