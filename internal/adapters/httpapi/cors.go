@@ -19,7 +19,10 @@ func (s *Server) corsMiddleware(next http.Handler) http.Handler {
 		if origin != "" {
 			w.Header().Set("Access-Control-Allow-Origin", origin)
 			w.Header().Set("Access-Control-Allow-Credentials", "true")
-			w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+			// Authorization ist Pflicht: die Android-App sendet das Session-Token
+			// als Bearer-Header (WebView kann Cross-Origin-Cookies nicht senden).
+			// Fehlt der Header hier, scheitert der CORS-Preflight nach dem Login.
+			w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
 			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
 			w.Header().Set("Vary", "Origin")
 		}

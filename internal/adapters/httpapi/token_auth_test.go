@@ -136,6 +136,27 @@ func TestCORSPreflight(t *testing.T) {
 	}
 }
 
+// Regression: Die Android-App sendet das Session-Token als Authorization-Header.
+// Fehlt der Header in Access-Control-Allow-Headers, scheitert der CORS-Preflight
+// und jeder Request nach dem Login mit "Failed to fetch".
+func TestCORSPreflightAllowsAuthorizationHeader(t *testing.T) {
+	srv, _, _ := testServer(t)
+	r := httptest.NewRequest("OPTIONS", "/api/contracts", nil)
+	r.Header.Set("Origin", "capacitor://localhost")
+	r.Header.Set("Access-Control-Request-Method", "GET")
+	r.Header.Set("Access-Control-Request-Headers", "authorization,content-type")
+	rec := httptest.NewRecorder()
+	srv.Handler().ServeHTTP(rec, r)
+
+	if rec.Code != http.StatusNoContent {
+		t.Errorf("erwartet 204, bekam %d", rec.Code)
+	}
+	allow := rec.Header().Get("Access-Control-Allow-Headers")
+	if !strings.Contains(strings.ToLower(allow), "authorization") {
+		t.Errorf("Allow-Headers enthält kein Authorization, bekam %q", allow)
+	}
+}
+
 func TestCORSWithoutOriginNoHeaders(t *testing.T) {
 	srv, _, _ := testServer(t)
 	r := httptest.NewRequest("GET", "/healthz", nil)
