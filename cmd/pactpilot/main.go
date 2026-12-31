@@ -2,20 +2,54 @@
 package main
 
 import (
+	"context"
+	"errors"
 	"log"
 	"net/http"
 	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/steuerlexi/pactpilot/internal/adapters/auth"
+	"github.com/steuerlexi/pactpilot/internal/adapters/clock"
+	"github.com/steuerlexi/pactpilot/internal/adapters/config"
+	"github.com/steuerlexi/pactpilot/internal/adapters/httpapi"
 )
 
 func main() {
-	port := os.Getenv("PORT")
-	if port == "" {
-		port = "8080"
+	cfg, err := config.Load()
+	if err != nil {
+		log.Fatalf("config: %v", err)
 	}
 
-	mux := http.NewServeMux()
-	// Routen werden in den Stories A-04+ verdrahtet.
+	sessions := auth.NewInMemorySessionStore()
+	srv := httpapi.New(cfg, sessions, clock.SystemClock{})
 
-	log.Printf("pactpilot listening on :%s", port)
-	log.Fatal(http.ListenAndServe(":"+port, mux))
+	httpServer := &http.Server{
+		Addr:         ":" + cfg.Port,
+		Handler:      srv.Handler(),
+		ReadTimeout:  15 * time.Second,
+		WriteTimeout: 15 * time.Second,
+		IdleTimeout:  60 * time.Second,
+	}
+
+	// Graceful-Shutdown auf SIGINT/SIGTERM.
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	go func() {
+		log.Printf("pactpilot listening on :%s", cfg.Port)
+		if err := httpServer.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			log.Fatalf("server: %v", err)
+		}
+	}()
+
+	<-ctx.Done()
+	log.Println("pactpilot shutting down ...")
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if err := httpServer.Shutdown(shutdownCtx); err != nil {
+		log.Printf("shutdown: %v", err)
+	}
 }
