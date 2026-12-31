@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"strconv"
+	"strings"
 )
 
 // Config sind die Laufzeit-Einstellungen (REQ-081).
@@ -17,6 +18,16 @@ type Config struct {
 	NotifyWebhookURL     string
 	NotifyTelegramToken  string
 	NotifyTelegramChatID string
+	// SMTP-Notifier (Story K-01, REQ-103): optional. Host leer → deaktiviert.
+	// Port Default 587, Mode Default "starttls" (off | starttls | tls).
+	// Bei gesetztem Host sind From und To Pflicht (Startfehler sonst).
+	NotifySMTPHost string
+	NotifySMTPPort int
+	NotifySMTPUser string
+	NotifySMTPPass string
+	NotifySMTPFrom string
+	NotifySMTPTo   string
+	NotifySMTPMode string
 	// MCPToken ist ein optionaler statischer Token für den /mcp-Endpoint
 	// (PACTVAULT_MCP_TOKEN). Wenn leer, nutzt /mcp die normale Session-Auth.
 	MCPToken string
@@ -57,7 +68,55 @@ func Load() (Config, error) {
 		}
 		c.ReminderDays = n
 	}
+
+	// SMTP-Notifier (K-01, REQ-103): Defaults + Validierung. Ungültige
+	// Port-/Mode-Werte sind Startfehler (Muster: REMINDER_DAYS); bei
+	// gesetztem Host sind From + To Pflicht.
+	c.NotifySMTPHost = os.Getenv("NOTIFY_SMTP_HOST")
+	c.NotifySMTPPort = 587
+	if v := os.Getenv("NOTIFY_SMTP_PORT"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 1 || n > 65535 {
+			return Config{}, fmt.Errorf("NOTIFY_SMTP_PORT ungültig: %q", v)
+		}
+		c.NotifySMTPPort = n
+	}
+	c.NotifySMTPUser = os.Getenv("NOTIFY_SMTP_USER")
+	c.NotifySMTPPass = os.Getenv("NOTIFY_SMTP_PASS")
+	c.NotifySMTPFrom = os.Getenv("NOTIFY_SMTP_FROM")
+	c.NotifySMTPTo = os.Getenv("NOTIFY_SMTP_TO")
+	c.NotifySMTPMode = envOr("NOTIFY_SMTP_MODE", "starttls")
+	switch c.NotifySMTPMode {
+	case "off", "starttls", "tls":
+	default:
+		return Config{}, fmt.Errorf("NOTIFY_SMTP_MODE ungültig: %q (erlaubt: off, starttls, tls)", c.NotifySMTPMode)
+	}
+	if c.NotifySMTPHost != "" {
+		if c.NotifySMTPFrom == "" {
+			return Config{}, fmt.Errorf("NOTIFY_SMTP_FROM fehlt (bei NOTIFY_SMTP_HOST Pflicht)")
+		}
+		if c.NotifySMTPTo == "" {
+			return Config{}, fmt.Errorf("NOTIFY_SMTP_TO fehlt (bei NOTIFY_SMTP_HOST Pflicht)")
+		}
+	}
+
 	return c, nil
+}
+
+// SMTPRecipients zerlegt NOTIFY_SMTP_TO (kommagetrennt) in eine Empfänger-
+// liste: Trim, leere Einträge fallen raus. Nil wenn nichts konfiguriert.
+func (c Config) SMTPRecipients() []string {
+	if strings.TrimSpace(c.NotifySMTPTo) == "" {
+		return nil
+	}
+	parts := strings.Split(c.NotifySMTPTo, ",")
+	out := make([]string, 0, len(parts))
+	for _, p := range parts {
+		if t := strings.TrimSpace(p); t != "" {
+			out = append(out, t)
+		}
+	}
+	return out
 }
 
 // envOr gibt den Env-Wert oder den Default zurück.
