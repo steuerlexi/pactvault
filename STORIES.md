@@ -84,7 +84,7 @@ Jede Story = eigener Branch `feature/<id>-<slug>`, **Tests zuerst**, QA-Gate vor
 | ID | Titel | Status | Abhängig von |
 |----|-------|--------|--------------|
 | L-01 | Kündigungsfrist-Tracking (Feld + Deadline + Erinnerung) | Erledigt | — |
-| L-02 | Globaler Duplikat-Report (Gruppe-Ansicht) | Geplant | — |
+| L-02 | Globaler Duplikat-Report (Gruppe-Ansicht) | Erledigt | — |
 
 ## Parallelsierung
 - Nach **A-02** können A-03 und A-04 parallel laufen (unterschiedliche Dateien).

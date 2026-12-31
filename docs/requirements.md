@@ -143,3 +143,10 @@ Jedes Requirement hat eine ID für Traceability (→ `docs/design.md`, `STORIES.
 | REQ-105 | M | Verträge haben eine optionale Kündigungsfrist `notice_months` (Monate): `0` = nicht gesetzt (Default, Bestandsdaten bleiben kompatibel), sonst `1–24`. Validierung in `core/`; Migration idempotent. |
 | REQ-106 | M | Kündigungs-Deadline = `next_payment − notice_months` (pure Core-Funktion, nur wenn beide Werte gesetzt sind — Annahme: `next_payment` ist der nächste Verlängerungstermin). Das Formular zeigt eine Live-Vorschau „kündbar bis", die Kachel die Deadline, sobald sie gesetzt ist. |
 | REQ-107 | M | Kündigungs-Erinnerung: Env `REMINDER_CANCELLATION_DAYS` (Default `14`, ungültig → Startfehler). Der Scheduler prüft unabhängig von der Zahlungserinnerung mit eigener Idempotenz (`last_cancellation_reminder_date`), nutzt dieselbe Notifier-Kette; `Message.DueDate` = Deadline, Meldungstext nennt sie. |
+
+## 17. Globaler Duplikat-Report (Phase L-02)
+
+| ID | Prio | Requirement |
+|----|------|-------------|
+| REQ-108 | M | `GET /api/duplicates` gruppiert **alle aktiven** Verträge nach geteilten Attributen — gleiche Matching-Regeln wie REQ-095 (Schlüssel case-insensitiv; Wert typsensitiv normalisiert: text case-insensitiv, number als Zahl, datum exakt; Typ muss übereinstimmen). Gruppen mit weniger als 2 Contracts entfallen; determinierte Sortierung (Schlüssel → Typ → normalisierter Wert → Contract-ID). |
+| REQ-109 | M | Frontend: Nav-Punkt „Duplikate" zeigt die Gruppen (Attribut + Contracts mit Link in den Editier-View); leerer Zustand bei keinen Duplikaten. Der bestehende Pro-Vertrag-Hinweis (REQ-095) bleibt unverändert. |

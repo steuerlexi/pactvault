@@ -9,6 +9,7 @@
 	import ContractForm from './lib/views/ContractForm.svelte'
 	import Settings from './lib/views/Settings.svelte'
 	import Stats from './lib/views/Stats.svelte'
+	import Duplicates from './lib/views/Duplicates.svelte'
 
 	// auth: null = prüfe, false = Login zeigen, true = App zeigen
 	let authed = $state(null)
@@ -73,6 +74,7 @@
 			<nav>
 				<button class={$route.path === '/' ? 'active' : ''} onclick={() => navigate('/')}>Verträge</button>
 				<button class={$route.path === '/stats' ? 'active' : ''} onclick={() => navigate('/stats')}>Statistik</button>
+				<button class={$route.path === '/duplicates' ? 'active' : ''} onclick={() => navigate('/duplicates')}>Duplikate</button>
 				<button class={$route.path === '/settings' ? 'active' : ''} onclick={() => navigate('/settings')}>Einstellungen</button>
 			</nav>
 			<button class="logout" onclick={logout} title="Abmelden">Abmelden</button>
@@ -117,6 +119,8 @@
 				<ContractForm id={editId} />
 			{:else if $route.path === '/stats'}
 				<Stats />
+			{:else if $route.path === '/duplicates'}
+				<Duplicates />
 			{:else if $route.path === '/settings'}
 				<Settings />
 			{:else}

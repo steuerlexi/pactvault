@@ -106,6 +106,8 @@ export const api = {
 	updateContract: (id, c) => request('PUT', `/contracts/${id}`, c),
 	deleteContract: (id) => request('DELETE', `/contracts/${id}`),
 	contractDuplicates: (id) => request('GET', `/contracts/${id}/duplicates`),
+	// Globaler Duplikat-Report (L-02, REQ-108).
+	duplicateGroups: () => request('GET', '/duplicates'),
 
 	// ---- Kategorien ----
 	listCategories: () => request('GET', '/categories'),
