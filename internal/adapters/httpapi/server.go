@@ -60,6 +60,8 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /api/categories", s.requireAuth(http.HandlerFunc(s.handleListCategories)))
 	mux.Handle("POST /api/categories", s.requireAuth(http.HandlerFunc(s.handleCreateCategory)))
 
+	mux.Handle("GET /api/stats", s.requireAuth(http.HandlerFunc(s.handleStats)))
+
 	return mux
 }
 
