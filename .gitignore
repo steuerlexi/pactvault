@@ -7,6 +7,9 @@
 coverage.out
 coverage.html
 
+# Android-Build-Artefakte (APKs werden nur als GitHub-Release-Asset hochgeladen)
+*.apk
+
 # Web (Svelte/Vite)
 web/node_modules/
 web/dist/*
