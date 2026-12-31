@@ -17,6 +17,7 @@ import (
 	"github.com/steuerlexi/pactvault/internal/adapters/config"
 	"github.com/steuerlexi/pactvault/internal/adapters/httpapi"
 	"github.com/steuerlexi/pactvault/internal/adapters/notify"
+	oidcadapter "github.com/steuerlexi/pactvault/internal/adapters/oidc"
 	"github.com/steuerlexi/pactvault/internal/adapters/reminder"
 	"github.com/steuerlexi/pactvault/internal/adapters/sqlite"
 	"github.com/steuerlexi/pactvault/internal/core"
@@ -62,12 +63,31 @@ func main() {
 		log.Println("reminder: telegram notifier enabled")
 	}
 
+	// OIDC-Provider (Story G-02): nur bauen, wenn konfiguriert.
+	var oidcProvider httpapi.OIDCProvider
+	oidcCfg := oidcadapter.Config{
+		Issuer:       cfg.OIDCIssuer,
+		ClientID:     cfg.OIDCClientID,
+		ClientSecret: cfg.OIDCClientSecret,
+		RedirectURI:  cfg.OIDCRedirectURI,
+		Scopes:       cfg.OIDCScopes,
+	}
+	if oidcCfg.Configured() {
+		provider, err := oidcadapter.NewRelyingParty(context.Background(), oidcCfg)
+		if err != nil {
+			log.Fatalf("oidc: %v", err)
+		}
+		oidcProvider = provider
+		log.Println("oidc: relying party enabled")
+	}
+
 	srv := httpapi.New(cfg, sessions, clock.SystemClock{}, verifier).
 		WithDeps(httpapi.Deps{
 			Contracts:  contractRepo,
 			Categories: categoryRepo,
 		}).
-		WithStatic(web.FS())
+		WithStatic(web.FS()).
+		WithOIDC(oidcProvider)
 
 	httpServer := &http.Server{
 		Addr:         ":" + cfg.Port,

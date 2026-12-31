@@ -56,6 +56,7 @@ Jede Story = eigener Branch `feature/<id>-<slug>`, **Tests zuerst**, QA-Gate vor
 | ID | Titel | Status | Abhängig von |
 |----|-------|--------|--------------|
 | G-01 | MCP-Zugriff auf den Server (/mcp) | Erledigt | E-01 |
+| G-02 | OIDC-Login (generisch, Docker-Env) | Erledigt | E-01 |
 
 ## Parallelsierung
 - Nach **A-02** können A-03 und A-04 parallel laufen (unterschiedliche Dateien).

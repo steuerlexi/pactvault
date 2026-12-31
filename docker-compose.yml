@@ -25,6 +25,14 @@ services:
       # MCP-Zugriff (optional): statischer Token für /mcp. Ohne Token nutzt
       # /mcp die normale Session-Auth (Login). Siehe Story G-01.
       - PACTVAULT_MCP_TOKEN=${PACTVAULT_MCP_TOKEN:-}
+
+      # OIDC-Login (optional — Story G-02). Alle leer → nur Passwort-Login.
+      # Issuer = Basis-URL des Provider (z.B. https://id.example.com/realms/main).
+      - PACTVAULT_OIDC_ISSUER=${PACTVAULT_OIDC_ISSUER:-}
+      - PACTVAULT_OIDC_CLIENT_ID=${PACTVAULT_OIDC_CLIENT_ID:-}
+      - PACTVAULT_OIDC_CLIENT_SECRET=${PACTVAULT_OIDC_CLIENT_SECRET:-}
+      - PACTVAULT_OIDC_REDIRECT_URI=${PACTVAULT_OIDC_REDIRECT_URI:-}
+      - PACTVAULT_OIDC_SCOPES=${PACTVAULT_OIDC_SCOPES:-openid profile email}
     
     healthcheck:
       test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8080/healthz"]
