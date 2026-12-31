@@ -20,6 +20,14 @@ type Config struct {
 	// MCPToken ist ein optionaler statischer Token für den /mcp-Endpoint
 	// (PACTVAULT_MCP_TOKEN). Wenn leer, nutzt /mcp die normale Session-Auth.
 	MCPToken string
+
+	// OIDC (Story G-02): optionale OpenID-Connect-Anbindung. Alle Felder
+	// leer → OIDC deaktiviert (nur Passwort-Login).
+	OIDCIssuer       string
+	OIDCClientID     string
+	OIDCClientSecret string
+	OIDCRedirectURI  string
+	OIDCScopes       string
 }
 
 // Load liest die Konfiguration aus der Umgebung. Leere Variablen erhalten
@@ -35,6 +43,12 @@ func Load() (Config, error) {
 		NotifyTelegramToken:  os.Getenv("NOTIFY_TELEGRAM_BOT_TOKEN"),
 		NotifyTelegramChatID: os.Getenv("NOTIFY_TELEGRAM_CHAT_ID"),
 		MCPToken:             os.Getenv("PACTVAULT_MCP_TOKEN"),
+
+		OIDCIssuer:       os.Getenv("PACTVAULT_OIDC_ISSUER"),
+		OIDCClientID:     os.Getenv("PACTVAULT_OIDC_CLIENT_ID"),
+		OIDCClientSecret: os.Getenv("PACTVAULT_OIDC_CLIENT_SECRET"),
+		OIDCRedirectURI:  os.Getenv("PACTVAULT_OIDC_REDIRECT_URI"),
+		OIDCScopes:       os.Getenv("PACTVAULT_OIDC_SCOPES"),
 	}
 	if v := os.Getenv("REMINDER_DAYS"); v != "" {
 		n, err := strconv.Atoi(v)

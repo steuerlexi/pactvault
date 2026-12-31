@@ -28,7 +28,8 @@ type Server struct {
 	clock    core.Clock
 	verifier PasswordVerifier
 	deps     Deps
-	staticFS fs.FS // eingebettetes Frontend (nil → keine SPA-Routen)
+	oidc     OIDCProvider // nil → OIDC deaktiviert (Story G-02)
+	staticFS fs.FS        // eingebettetes Frontend (nil → keine SPA-Routen)
 }
 
 // New erzeugt einen Server.
@@ -49,6 +50,12 @@ func (s *Server) WithStatic(f fs.FS) *Server {
 	return s
 }
 
+// WithOIDC setzt den OIDC-Provider (fluent). nil → OIDC deaktiviert.
+func (s *Server) WithOIDC(p OIDCProvider) *Server {
+	s.oidc = p
+	return s
+}
+
 // Handler liefert den vollständigen HTTP-Handler (Routen + Middleware).
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
@@ -57,6 +64,11 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /healthz", s.handleHealth)
 	mux.HandleFunc("POST /api/auth/login", s.handleLogin)
 	mux.HandleFunc("POST /api/auth/logout", s.handleLogout)
+
+	// OIDC (Story G-02) — öffentlich (Login-Flow), Config für die SPA.
+	mux.HandleFunc("GET /api/auth/oidc/login", s.handleOIDCLogin)
+	mux.HandleFunc("GET /api/auth/oidc/callback", s.handleOIDCCallback)
+	mux.HandleFunc("GET /api/auth/oidc/config", s.handleOIDCConfig)
 
 	// Geschützt (Session nötig, REQ-042)
 	mux.Handle("GET /api/contracts", s.requireAuth(http.HandlerFunc(s.handleListContracts)))

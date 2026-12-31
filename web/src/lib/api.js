@@ -13,6 +13,11 @@ function getBase() {
 	return '/api'
 }
 
+// apiBase liefert die Basis-URL für die API (für OIDC-Redirects in der SPA).
+export function apiBase() {
+	return getBase()
+}
+
 // Token-Zugriff für die Android-App: nach dem Login liefert der Server ein
 // Session-Token, das wir als Authorization-Header mitschicken (WebView kann
 // Cross-Origin-Cookies mit SameSite=Lax nicht senden). In der Web-Version
@@ -63,6 +68,7 @@ export const api = {
 	// ---- Auth ----
 	login: (password) => request('POST', '/auth/login', { password }),
 	logout: () => request('POST', '/auth/logout'),
+	oidcConfig: () => request('GET', '/auth/oidc/config'),
 
 	// ---- Contracts ----
 	listContracts: (filters = {}) => {

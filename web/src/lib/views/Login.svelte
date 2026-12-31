@@ -1,5 +1,6 @@
 <script>
-	import { api, setToken } from '../api.js'
+	import { onMount } from 'svelte'
+	import { api, setToken, apiBase } from '../api.js'
 	import { APP_VERSION } from '../version.js'
 
 	let { onsuccess } = $props()
@@ -7,6 +8,17 @@
 	let password = $state('')
 	let error = $state('')
 	let busy = $state(false)
+	let oidcEnabled = $state(false)
+
+	onMount(async () => {
+		// Prüfen, ob OIDC konfiguriert ist (Story G-02).
+		try {
+			const cfg = await api.oidcConfig()
+			oidcEnabled = !!(cfg && cfg.enabled)
+		} catch {
+			oidcEnabled = false
+		}
+	})
 
 	async function submit(e) {
 		e.preventDefault()
@@ -43,6 +55,13 @@
 		<button type="submit" disabled={busy || !password}>
 			{busy ? '…' : 'Anmelden'}
 		</button>
+
+		{#if oidcEnabled}
+			<div class="divider">oder</div>
+			<a class="oidc-btn" href="{apiBase()}/auth/oidc/login">
+				Mit OIDC anmelden
+			</a>
+		{/if}
 
 		{#if error}
 			<p class="error">{error}</p>
@@ -115,5 +134,28 @@
 		font-size: 0.75rem;
 		text-align: center;
 		color: var(--muted);
+	}
+	.divider {
+		margin: 0.75rem 0 0.25rem;
+		text-align: center;
+		font-size: 0.8rem;
+		color: var(--muted);
+		position: relative;
+	}
+	.oidc-btn {
+		display: block;
+		margin-top: 0.5rem;
+		padding: 0.6rem;
+		border-radius: 8px;
+		border: 1px solid var(--border);
+		background: var(--bg);
+		color: var(--text);
+		font-size: 1rem;
+		text-align: center;
+		text-decoration: none;
+		cursor: pointer;
+	}
+	.oidc-btn:hover {
+		background: var(--hover, rgba(0, 0, 0, 0.04));
 	}
 </style>
