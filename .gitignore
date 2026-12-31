@@ -33,3 +33,6 @@ Thumbs.db
 .idea/
 .vscode/
 *.swp
+# Versehentliches go build ohne -o im Repo-Root
+/pactpilot
+/pactvault
