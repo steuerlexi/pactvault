@@ -37,7 +37,7 @@ Jede Story = eigener Branch `feature/<id>-<slug>`, **Tests zuerst**, QA-Gate vor
 | ID | Titel | Status | Abhängig von |
 |----|-------|--------|--------------|
 | D-01 | Statistiken (Core + API + Frontend) | Erledigt | B-04, C-01 |
-| D-02 | Import/Export (CSV + JSON) | Geplant | B-02 |
+| D-02 | Import/Export (CSV + JSON) | Erledigt | B-02 |
 | D-03 | Reminder-Scheduler + Notifier | Geplant | A-03, B-01 |
 
 ### Phase E — Deploy & Polish
