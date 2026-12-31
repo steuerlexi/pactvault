@@ -45,6 +45,11 @@ Jede Story = eigener Branch `feature/<id>-<slug>`, **Tests zuerst**, QA-Gate vor
 |----|-------|--------|--------------|
 | E-01 | Docker-Multi-Stage + Compose + Doku | Erledigt | alle |
 
+### Phase F — Mobil (Nacherweiterung)
+| ID | Titel | Status | Abhängig von |
+|----|-------|--------|--------------|
+| F-01 | Android-APK (Capacitor) + Token-Auth/CORS | Erledigt | E-01 |
+
 ## Parallelsierung
 - Nach **A-02** können A-03 und A-04 parallel laufen (unterschiedliche Dateien).
 - Nach **B-01** können B-02/B-03/B-04 parallel laufen.

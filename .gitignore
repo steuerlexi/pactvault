@@ -12,6 +12,9 @@ web/node_modules/
 web/dist/*
 !web/dist/index.html
 
+# Capacitor (Root)
+node_modules/
+
 # Daten / Secrets
 .env
 *.db
