@@ -5,7 +5,7 @@
 	// Details werden mit dem MarkdownEditor (Live-Vorschau) erfasst.
 	import { api } from '../api.js'
 	import { navigate } from '../router.js'
-	import { formatAttrValue } from '../format.js'
+	import { formatAttrValue, formatDate, cancellationDeadline } from '../format.js'
 	import Icon from '../components/Icon.svelte'
 	import IconPicker from '../components/IconPicker.svelte'
 	import MarkdownEditor from '../components/MarkdownEditor.svelte'
@@ -20,12 +20,19 @@
 		cost: 0,
 		cycle: 'monatlich',
 		next_payment: '',
+		notice_months: '',
 		logo: '',
 		url: '',
 		details: '',
 		status: 'active',
 		attributes: [],
 	})
+
+	// Live-Vorschau der Kündigungs-Deadline (REQ-106): gleiche Regel wie
+	// Go's time.AddDate (pure Funktion in format.js, unit-testbar).
+	let deadlinePreview = $derived(
+		cancellationDeadline(form.next_payment, parseInt(form.notice_months, 10))
+	)
 
 	let categories = $state([])
 	let loading = $state(true)
@@ -107,6 +114,7 @@
 						cost: c.cost || 0,
 						cycle: c.cycle || 'monatlich',
 						next_payment: c.next_payment ? c.next_payment.split('T')[0] : '',
+						notice_months: c.notice_months ? String(c.notice_months) : '',
 						logo: c.logo || '',
 						url: c.url || '',
 						details: c.details || '',
@@ -129,6 +137,7 @@
 						cost: 0,
 						cycle: 'monatlich',
 						next_payment: '',
+						notice_months: '',
 						logo: '',
 						url: '',
 						details: '',
@@ -156,6 +165,8 @@
 			const payload = {
 				...form,
 				cost: parseFloat(form.cost) || 0,
+				// Leer/ungültig → 0 = keine Kündigungsfrist (REQ-105).
+				notice_months: parseInt(form.notice_months, 10) || 0,
 				next_payment: form.next_payment || null,
 				// Unvollständig angelegte, leere Zeilen verwerfen; halb ausgefüllte
 				// Zeilen gehen raus und werden vom Backend validiert (hilfreiche Fehler).
@@ -275,6 +286,23 @@
 					</select>
 				</label>
 			</div>
+
+			<label>
+				Kündigungsfrist (Monate)
+				<input
+					type="number"
+					bind:value={form.notice_months}
+					min="1"
+					max="24"
+					placeholder="0 = keine Frist"
+				/>
+				{#if deadlinePreview}
+					<span class="muted small">
+						kündbar bis: {formatDate(deadlinePreview)}
+						(= nächste Fälligkeit − Frist)
+					</span>
+				{/if}
+			</label>
 
 			<div class="logo-field">
 				<label class="logo-url">

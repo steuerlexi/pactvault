@@ -90,6 +90,62 @@ func TestContractCreateInvalid(t *testing.T) {
 	}
 }
 
+// TestContractNoticeMonths prüft REQ-105 über die API: gültig ist 0 (aus)
+// und 1–24; ungültige Werte → 400 (Validierung liegt in core).
+func TestContractNoticeMonths(t *testing.T) {
+	srv, _, cookie := testServer(t)
+
+	// Gültig: 3 → 201, Response enthält notice_months.
+	body := `{"name":"Gym","category":"Sport","cost":29.99,"cycle":"monatlich","status":"active","notice_months":3}`
+	rec := do(t, srv, cookie, "POST", "/api/contracts", body)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("erwartet 201, bekam %d: %s", rec.Code, rec.Body.String())
+	}
+	var c core.Contract
+	mustDecode(t, rec, &c)
+	if c.NoticeMonths != 3 {
+		t.Errorf("notice_months: erwartet 3, bekam %d", c.NoticeMonths)
+	}
+
+	// Default (Feld weggelassen) → 0.
+	body = `{"name":"Abo","category":"Streaming","cost":9,"cycle":"monatlich","status":"active"}`
+	rec = do(t, srv, cookie, "POST", "/api/contracts", body)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("erwartet 201, bekam %d", rec.Code)
+	}
+	mustDecode(t, rec, &c)
+	if c.NoticeMonths != 0 {
+		t.Errorf("default notice_months: erwartet 0, bekam %d", c.NoticeMonths)
+	}
+
+	// Ungültig: 25 und -1 → 400.
+	for _, v := range []string{"25", "-1"} {
+		body = `{"name":"X","category":"A","cost":5,"cycle":"monatlich","status":"active","notice_months":` + v + `}`
+		rec = do(t, srv, cookie, "POST", "/api/contracts", body)
+		if rec.Code != http.StatusBadRequest {
+			t.Errorf("notice_months=%s: erwartet 400, bekam %d (%s)", v, rec.Code, rec.Body.String())
+		}
+	}
+}
+
+// TestContractUpdateNoticeMonths prüft, dass ein Update die Frist setzt und
+// wieder entfernt (0 = aus).
+func TestContractUpdateNoticeMonths(t *testing.T) {
+	srv, repo, cookie := testServer(t)
+	repo.Seed(core.Contract{Name: "A", Category: "Abo", Cost: 5, Cycle: core.CycleMonthly, Status: core.StatusActive, NoticeMonths: 3})
+
+	body := `{"name":"A","category":"Abo","cost":5,"cycle":"monatlich","status":"active","notice_months":0}`
+	rec := do(t, srv, cookie, "PUT", "/api/contracts/1", body)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("erwartet 200, bekam %d: %s", rec.Code, rec.Body.String())
+	}
+	var c core.Contract
+	mustDecode(t, rec, &c)
+	if c.NoticeMonths != 0 {
+		t.Errorf("Frist entfernen: erwartet 0, bekam %d", c.NoticeMonths)
+	}
+}
+
 func TestContractGet(t *testing.T) {
 	srv, repo, cookie := testServer(t)
 	created := repo.Seed(core.Contract{Name: "A", Category: "Abo", Cost: 5, Cycle: core.CycleMonthly, Status: core.StatusActive})

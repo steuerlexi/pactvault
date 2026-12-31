@@ -562,3 +562,74 @@ REQ-051-Muster).
   FROM/TO → Fehler, `SMTPRecipients`-Parsing.
 - **Kein echter SMTP-Server** in Tests; der Live-Pfad wird bei der
   Inbetriebnahme mit dem eigenen Server verifiziert.
+
+## 20. Kündigungsfrist (Phase L-01, REQ-105…REQ-107)
+
+**Ziel:** Verträge mit automatischer Verlängerung sollen an die Kündigungs-
+Deadline erinnert werden — nicht nur an die Zahlung.
+
+### Modell (REQ-105)
+
+`Contract.NoticeMonths int` (JSON `notice_months`): `0` = nicht gesetzt,
+sonst `1–24` (`core.Validate` → `ErrNoticeMonthsRange`). Annahme:
+`next_payment` ist der nächste Verlängerungstermin; die Deadline wird aus
+ihm abgeleitet und ist damit automatisch neu berechnet, wenn sich
+`next_payment` ändert.
+
+### Pure Core-Logik (`core/cancellation.go`, REQ-106/107)
+
+- `CancellationDeadline(c Contract) (time.Time, bool)` —
+  `next_payment.AddDate(0, -NoticeMonths, 0)`; `ok=false` wenn
+  `NextPayment == nil` oder `NoticeMonths <= 0`. Monats-Subtraktion mit
+  Overflow-Normalisierung (wie Go's `AddDate`: 31.03. − 1 Monat → 28./29.02.
+  + Übertrag, kein Clamping) — das Frontend repliziert dieselbe Regel.
+- `CancellationDueWithin(c, now, days)` — wie `DueWithin`:
+  `0 ≤ deadline − now ≤ days` (heute inklusive).
+- `NeedsCancellationReminder(c, now, days)` — aktiv + Due + heute für die
+  **Kündigung** noch nicht erinnert. Eigene Idempotenz über
+  `LastCancellationReminderDate` (unabhängig von `LastReminderDate`): ein
+  Vertrag kann am selben Tag Zahlungs- und Kündigungs-Erinnerung bekommen.
+
+### Scheduler + Meldung
+
+`NewScheduler(repo, notifiers, clock, days, cancelDays)` — pro Vertrag zwei
+unabhängige Checks: Zahlung (`MarkReminded`) und Kündigung
+(`MarkCancellationReminded`). Meldungstext:
+
+> PactVault: \<Name\> (\<Kategorie\>) — Kündigungsfrist endet am
+> \<TT.MM.JJJJ\> (\<Kosten\>/\<Zyklus\>) — noch \<n\> Tage
+
+`Message.DueDate` = Deadline (der E-Mail-Betreff „fällig am \<deadline\>"
+liest sich für eine Deadline sinngemäß; keine Notifier-Änderung nötig).
+
+### Config + Persistenz + API
+
+- `REMINDER_CANCELLATION_DAYS` (Default `14`; Parse-/Wertefehler → Startfehler,
+  Muster `REMINDER_DAYS`).
+- Migration (idempotent, PRAGMA/ALTER-Muster wie `attributes`):
+  `notice_months INTEGER NOT NULL DEFAULT 0`,
+  `last_cancellation_reminder_date TEXT`.
+- Port: `MarkCancellationReminded(ctx, id, day)` (+ `FakeContractRepo`).
+- `contractRequest` bekommt `notice_months`; `isValidationError` kennt
+  `ErrNoticeMonthsRange` → 400.
+- JSON-Export/-Import enthalten `notice_months` automatisch (serialisieren
+  `core.Contract` direkt); CSV bleibt unverändert (wie bei Attributen).
+- MCP unverändert (serialisiert `Contract`).
+
+### Frontend (REQ-106)
+
+- Formular: Zahlenfeld „Kündigungsfrist (Monate)" (leer/0 = keine, 1–24) mit
+  Live-Vorschau „kündbar bis: TT.MM.JJJJ" (pure JS-Funktion, gleiche
+  Overflow-Regel wie Go).
+- Kachel: Zeile „kündbar bis: \<datum\>" nur wenn Deadline und
+  `next_payment` gesetzt.
+
+### Tests (Fake-basiert, REQ-092)
+
+- `core`: Deadline-Berechnung (unset/gesetzt, Monatsgrenzen/Overflow),
+  `CancellationDueWithin`, `NeedsCancellationReminder`-Unabhängigkeit von
+  `LastReminderDate`.
+- `config`: Default 14, Env, ungültig → Fehler.
+- `sqlite`: Roundtrip, Legacy-Migration (Spalten fehlen → ALTER),
+  `MarkCancellationReminded`.
+- `httpapi`: `notice_months` 25/−1 → 400; gültig → 201/200.

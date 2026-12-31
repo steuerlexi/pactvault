@@ -90,6 +90,9 @@ const (
 	MaxAttrValueLen = 200 // maximale Länge des Attribut-Wertes (Zeichen)
 )
 
+// MaxNoticeMonths ist die maximale Kündigungsfrist in Monaten (REQ-105).
+const MaxNoticeMonths = 24
+
 // Attribute ist ein freies, typisiertes Schlüssel-Wert-Feld eines Contracts
 // (z. B. Versicherungsschutz, Garantie bis). Die Liste ist geordnet.
 type Attribute struct {
@@ -107,14 +110,18 @@ type Contract struct {
 	Cost             float64     `json:"cost"`
 	Cycle            Cycle       `json:"cycle"`
 	NextPayment      *time.Time  `json:"next_payment"`
+	NoticeMonths     int         `json:"notice_months"` // Kündigungsfrist in Monaten (0 = aus, REQ-105)
 	Logo             string      `json:"logo"`
 	URL              string      `json:"url"`
 	Details          string      `json:"details"`
 	Status           Status      `json:"status"`
 	Attributes       []Attribute `json:"attributes"`
 	LastReminderDate *time.Time  `json:"-"` // intern (Reminder-Idempotenz)
-	CreatedAt        time.Time   `json:"created_at"`
-	UpdatedAt        time.Time   `json:"updated_at"`
+	// LastCancellationReminderDate ist die Idempotenz der Kündigungs-Erinnerung
+	// — unabhängig von LastReminderDate (REQ-107).
+	LastCancellationReminderDate *time.Time `json:"-"`
+	CreatedAt                    time.Time  `json:"created_at"`
+	UpdatedAt                    time.Time  `json:"updated_at"`
 }
 
 // Validierungs- und Domain-Fehler (REQ-008).
@@ -125,6 +132,9 @@ var (
 	ErrCostPositive     = errors.New("cost muss größer als 0 sein")
 	ErrInvalidCycle     = errors.New("ungültiger cycle")
 	ErrInvalidStatus    = errors.New("ungültiger status")
+	// ErrNoticeMonthsRange verbietet Fristen außerhalb 1..24 (REQ-105);
+	// 0 bedeutet „keine Frist".
+	ErrNoticeMonthsRange = errors.New("notice_months muss zwischen 1 und 24 liegen (0 = keine frist)")
 )
 
 // Attribut-Validierungsfehler (REQ-094).
@@ -157,6 +167,9 @@ func Validate(c Contract) error {
 	}
 	if !c.Status.Valid() {
 		return ErrInvalidStatus
+	}
+	if c.NoticeMonths < 0 || c.NoticeMonths > MaxNoticeMonths {
+		return ErrNoticeMonthsRange
 	}
 	return validateAttributes(c.Attributes)
 }

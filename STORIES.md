@@ -80,6 +80,12 @@ Jede Story = eigener Branch `feature/<id>-<slug>`, **Tests zuerst**, QA-Gate vor
 |----|-------|--------|--------------|
 | K-01 | E-Mail-Notifier (SMTP) für Fälligkeitserinnerungen | Erledigt | — |
 
+### Phase L — Kündigungsfrist & Duplikate (Nacherweiterung)
+| ID | Titel | Status | Abhängig von |
+|----|-------|--------|--------------|
+| L-01 | Kündigungsfrist-Tracking (Feld + Deadline + Erinnerung) | Erledigt | — |
+| L-02 | Globaler Duplikat-Report (Gruppe-Ansicht) | Geplant | — |
+
 ## Parallelsierung
 - Nach **A-02** können A-03 und A-04 parallel laufen (unterschiedliche Dateien).
 - Nach **B-01** können B-02/B-03/B-04 parallel laufen.

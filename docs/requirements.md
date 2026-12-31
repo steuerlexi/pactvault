@@ -135,3 +135,11 @@ Jedes Requirement hat eine ID für Traceability (→ `docs/design.md`, `STORIES.
 |----|------|-------------|
 | REQ-103 | M | SMTP-Konfiguration per Env: `NOTIFY_SMTP_HOST`, `NOTIFY_SMTP_PORT` (Default 587), `NOTIFY_SMTP_USER`, `NOTIFY_SMTP_PASS`, `NOTIFY_SMTP_FROM`, `NOTIFY_SMTP_TO` (kommagetrennt), `NOTIFY_SMTP_MODE` (`starttls` Default \| `tls` \| `off`). Ungültige Port-/Mode-Werte → Startfehler; bei gesetzttem HOST sind FROM und TO Pflicht. |
 | REQ-104 | M | Mail-Inhalt: Betreff `PactVault: <Name> - fällig am <TT.MM.JJJJ>` (MIME-codiert, Umlaut-sicher), Body = Reminder-Text (`core.Message.Text`, identisch zu Telegram/Webhook), `text/plain; charset=utf-8`. Der Notifier ist mit einem `FakeMailer` testbar (kein echter SMTP-Server nötig). |
+
+## 16. Kündigungsfrist (Phase L-01)
+
+| ID | Prio | Requirement |
+|----|------|-------------|
+| REQ-105 | M | Verträge haben eine optionale Kündigungsfrist `notice_months` (Monate): `0` = nicht gesetzt (Default, Bestandsdaten bleiben kompatibel), sonst `1–24`. Validierung in `core/`; Migration idempotent. |
+| REQ-106 | M | Kündigungs-Deadline = `next_payment − notice_months` (pure Core-Funktion, nur wenn beide Werte gesetzt sind — Annahme: `next_payment` ist der nächste Verlängerungstermin). Das Formular zeigt eine Live-Vorschau „kündbar bis", die Kachel die Deadline, sobald sie gesetzt ist. |
+| REQ-107 | M | Kündigungs-Erinnerung: Env `REMINDER_CANCELLATION_DAYS` (Default `14`, ungültig → Startfehler). Der Scheduler prüft unabhängig von der Zahlungserinnerung mit eigener Idempotenz (`last_cancellation_reminder_date`), nutzt dieselbe Notifier-Kette; `Message.DueDate` = Deadline, Meldungstext nennt sie. |

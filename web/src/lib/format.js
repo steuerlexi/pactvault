@@ -76,3 +76,20 @@ export function formatAttrValue(a) {
 	}
 	return a.value
 }
+
+/**
+ * Kündigungs-Deadline (REQ-106): next_payment − months. Reine Funktion mit
+ * derselben Monats-Subtraktions-Semantik wie Go's time.AddDate: Tages-
+ * Überlauf normalisiert (2026-02-31 → 2026-03-03, Schaltjahr korrekt),
+ * kein Clamping. null, wenn Frist/Datum fehlen oder ungültig sind.
+ */
+export function cancellationDeadline(nextPayment, months) {
+	if (!nextPayment || !months || months <= 0) return null
+	const d = new Date(nextPayment)
+	if (Number.isNaN(d.getTime())) return null
+	// Date.UTC normalisiert Tages-Überlauf exakt wie Go's AddDate
+	// (Monats-Index darf negativ werden → Jahres-Übertrag).
+	return new Date(
+		Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - months, d.getUTCDate())
+	)
+}

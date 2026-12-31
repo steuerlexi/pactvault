@@ -16,6 +16,7 @@ services:
       
       # Reminder (optional)
       - REMINDER_DAYS=${REMINDER_DAYS:-3}
+      - REMINDER_CANCELLATION_DAYS=${REMINDER_CANCELLATION_DAYS:-14}
       
       # Notifier (optional — einer oder mehrere nötig)
       - NOTIFY_WEBHOOK_URL=${NOTIFY_WEBHOOK_URL:-}

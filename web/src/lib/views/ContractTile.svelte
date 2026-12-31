@@ -1,10 +1,15 @@
 <script>
 	import { navigate } from '../router.js'
-	import { formatCost, cycleLabel, formatDate, statusLabel, initial } from '../format.js'
+	import { formatCost, cycleLabel, formatDate, statusLabel, initial, cancellationDeadline } from '../format.js'
 	import Icon from '../components/Icon.svelte'
 	import { isIconName } from '../icons.js'
 
 	let { contract, categoryColor } = $props()
+
+	// Kündigungs-Deadline (REQ-106): nur wenn Frist + nächste Fälligkeit gesetzt.
+	let cancelDeadline = $derived(
+		cancellationDeadline(contract.next_payment, contract.notice_months)
+	)
 
 	function open() {
 		navigate('/contract/' + contract.id)
@@ -36,6 +41,9 @@
 			<span class="cost">{formatCost(contract.cost)}<small>/{cycleLabel(contract.cycle)}</small></span>
 			<span class="due">fällig: {formatDate(contract.next_payment)}</span>
 		</span>
+		{#if cancelDeadline}
+			<span class="cancel-hint">kündbar bis: {formatDate(cancelDeadline)}</span>
+		{/if}
 	</span>
 
 	<span class="cat-dot" style:background={categoryColor || 'var(--muted)'} title={contract.category}></span>
@@ -122,6 +130,11 @@
 	}
 	.due {
 		color: var(--muted);
+	}
+	.cancel-hint {
+		font-size: 0.8rem;
+		color: var(--muted);
+		margin-top: 0.1rem;
 	}
 	.status {
 		font-size: 0.7rem;

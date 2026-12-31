@@ -10,14 +10,17 @@ import (
 
 // Config sind die Laufzeit-Einstellungen (REQ-081).
 type Config struct {
-	Port                 string
-	DBPath               string
-	PasswordHash         string
-	Password             string
-	ReminderDays         int
-	NotifyWebhookURL     string
-	NotifyTelegramToken  string
-	NotifyTelegramChatID string
+	Port         string
+	DBPath       string
+	PasswordHash string
+	Password     string
+	ReminderDays int
+	// ReminderCancellationDays ist der Vorlauf für die Kündigungs-Deadline-
+	// Erinnerung (REQ-107), unabhängig von ReminderDays. Default 14.
+	ReminderCancellationDays int
+	NotifyWebhookURL         string
+	NotifyTelegramToken      string
+	NotifyTelegramChatID     string
 	// SMTP-Notifier (Story K-01, REQ-103): optional. Host leer → deaktiviert.
 	// Port Default 587, Mode Default "starttls" (off | starttls | tls).
 	// Bei gesetztem Host sind From und To Pflicht (Startfehler sonst).
@@ -67,6 +70,16 @@ func Load() (Config, error) {
 			return Config{}, fmt.Errorf("REMINDER_DAYS ungültig: %q", v)
 		}
 		c.ReminderDays = n
+	}
+	// Kündigungs-Erinnerung (L-01, REQ-107): Default 14 Tage, ungültige
+	// Werte sind Startfehler (Muster: REMINDER_DAYS).
+	c.ReminderCancellationDays = 14
+	if v := os.Getenv("REMINDER_CANCELLATION_DAYS"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 0 {
+			return Config{}, fmt.Errorf("REMINDER_CANCELLATION_DAYS ungültig: %q", v)
+		}
+		c.ReminderCancellationDays = n
 	}
 
 	// SMTP-Notifier (K-01, REQ-103): Defaults + Validierung. Ungültige
