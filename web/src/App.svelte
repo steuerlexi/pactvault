@@ -94,7 +94,9 @@
 		display: flex;
 		align-items: center;
 		gap: 1rem;
-		padding: 0.6rem 1rem;
+		/* Safe Area: ab Android 15 (targetSdk 35) ist Edge-to-Edge erzwungen —
+		   der Header trägt die Statusleisten-Höhe als Padding mit sich. */
+		padding: calc(0.6rem + env(safe-area-inset-top, 0px)) 1rem 0.6rem;
 		border-bottom: 1px solid var(--border);
 		background: var(--card);
 		position: sticky;
@@ -155,6 +157,8 @@
 		max-width: 60rem;
 		width: 100%;
 		margin: 0 auto;
+		/* Geste navigationsleiste unten nicht überdecken */
+		padding-bottom: env(safe-area-inset-bottom, 0px);
 	}
 	.center {
 		min-height: 100vh;
@@ -167,5 +171,31 @@
 	}
 	.muted {
 		color: var(--muted);
+	}
+
+	/* Schmale Displays (Smartphone): Nav in zweite Zeile, horizontal scrollbar,
+	   damit "Einstellungen" und "Abmelden" nicht abgeschnitten werden. */
+	@media (max-width: 640px) {
+		.topbar {
+			flex-wrap: wrap;
+			row-gap: 0.4rem;
+			column-gap: 0.75rem;
+		}
+		.topbar nav {
+			order: 3;
+			flex: 1 1 100%;
+			overflow-x: auto;
+			-webkit-overflow-scrolling: touch;
+			scrollbar-width: none;
+		}
+		.topbar nav::-webkit-scrollbar {
+			display: none;
+		}
+		.topbar nav button {
+			flex-shrink: 0;
+		}
+		.logout {
+			margin-left: auto;
+		}
 	}
 </style>
