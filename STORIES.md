@@ -1,0 +1,52 @@
+# PactPilot — Story-Index
+
+Status-Workflow: `Geplant → In Arbeit → Erledigt`.
+Jede Story = eigener Branch `feature/<id>-<slug>`, **Tests zuerst**, QA-Gate vor Merge.
+
+- Template: [`docs/stories/_template.md`](docs/stories/_template.md)
+- Requirements: [`docs/requirements.md`](docs/requirements.md) · Design: [`docs/design.md`](docs/design.md)
+
+## Phasen & Stories
+
+### Phase A — Foundation (sequenziell, Basis)
+| ID | Titel | Status | Abhängig von |
+|----|-------|--------|--------------|
+| A-01 | Projekt-Scaffold & Tooling | Geplant | — |
+| A-02 | Core-Domänenmodell + Ports + Fakes | Geplant | A-01 |
+| A-03 | SQLite-Adapter (Repos + Migration) | Geplant | A-02 |
+| A-04 | HTTP-Skeleton + Config + Health | Geplant | A-02 |
+
+### Phase B — Kern (nach A, teils parallel)
+| ID | Titel | Status | Abhängig von |
+|----|-------|--------|--------------|
+| B-01 | Auth (bcrypt, Session, Login/Logout, Middleware) | Geplant | A-04 |
+| B-02 | Contract-CRUD-API | Geplant | A-03, B-01 |
+| B-03 | Kategorie- & Filter-API | Geplant | A-03, B-01 |
+| B-04 | Cost/Summary-Core + Endpoint | Geplant | A-02, B-01 |
+
+### Phase C — Frontend (parallel zu B, sobald API-Vertrag steht)
+| ID | Titel | Status | Abhängig von |
+|----|-------|--------|--------------|
+| C-01 | SPA-Skeleton + Router + API-Client + go:embed | Geplant | B-02 (Vertrag) |
+| C-02 | Grid + Kategorie-/Status-Filter + Suche | Geplant | C-01 |
+| C-03 | Detail-Ansicht + Markdown | Geplant | C-01 |
+| C-04 | Anlegen/Bearbeiten-Formular | Geplant | C-01, B-02 |
+| C-05 | i18n + Dark Mode + Summary-Leiste | Geplant | C-01 |
+
+### Phase D — Extras
+| ID | Titel | Status | Abhängig von |
+|----|-------|--------|--------------|
+| D-01 | Statistiken (Core + API + Frontend) | Geplant | B-04, C-01 |
+| D-02 | Import/Export (CSV + JSON) | Geplant | B-02 |
+| D-03 | Reminder-Scheduler + Notifier | Geplant | A-03, B-01 |
+
+### Phase E — Deploy & Polish
+| ID | Titel | Status | Abhängig von |
+|----|-------|--------|--------------|
+| E-01 | Docker-Multi-Stage + Compose + Doku | Geplant | alle |
+
+## Parallelsierung
+- Nach **A-02** können A-03 und A-04 parallel laufen (unterschiedliche Dateien).
+- Nach **B-01** können B-02/B-03/B-04 parallel laufen.
+- **Phase C** startet parallel zu B, sobald der API-Vertrag (B-02) fixes JSON hat.
+- Max. 3 parallele Developer, keine zwei Agenten auf derselben Datei.

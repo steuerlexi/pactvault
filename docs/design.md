@@ -1,0 +1,355 @@
+# PactPilot — Design
+
+Status: **Entwurf freigegeben** (Dialog 2026-12-31). Setzt `docs/requirements.md` um.
+Architekturbildschirm: **Funktion (`core/`) vs. Konnektivität (`adapters/`)** mit
+Fake-Interfaces für alle externen Abhängigkeiten.
+
+## 1. Übersicht
+
+PactPilot ist eine eigenständige, Docker-lauffähige Web-App. Ein Go-Binary bedient
+REST-API **und** die eingebettete Svelte-SPA. Daten liegen in SQLite (eine Datei im
+Volume). Ein einzelner Login schützt die sensiblen Vertragsdaten.
+
+```
+┌──────────────────────────────────────────────────────────┐
+│ Browser (Svelte-SPA, eingebettet via go:embed)           │
+│   Grid · Detail · Formular · Stats · Import/Export       │
+└───────────────┬──────────────────────────────────────────┘
+                │ fetch /api/*  (Session-Cookie)
+┌───────────────▼──────────────────────────────────────────┐
+│ Go-Binary (cmd/pactpilot)                                │
+│  ┌────────────────────────────────────────────────────┐  │
+│  │ internal/adapters                                  │  │
+│  │  httpapi  · auth · sqlite · notify · config        │  │
+│  └───────┬───────────────────────────┬────────────────┘  │
+│          │ ruft Ports                │ implementiert Ports│
+│  ┌───────▼───────────────────────────▼────────────────┐  │
+│  │ internal/core  (PURE Logik, keine IO)              │  │
+│  │  contract · category · cost · due · reminder ·     │  │
+│  │  stats · validation · port.go (Interfaces)         │  │
+│  └────────────────────────────────────────────────────┘  │
+│  Reminder-Scheduler (Goroutine, nutzt Clock+Repo+Notifier)│
+└──────────────────────────────────────────────────────────┘
+                │ database/sql (modernc.org/sqlite, kein CGO)
+        ┌───────▼───────┐
+        │ SQLite-Datei  │  /data/pactpilot.db (Volume)
+        └───────────────┘
+```
+
+## 2. Paketstruktur
+
+```
+cmd/pactpilot/main.go        # Wiring: Config → Repos → HTTP-Server + Scheduler
+internal/
+├── core/                    # PURE Domäne — KEINE IO-/Framework-Imports
+│   ├── contract.go          # Contract, Cycle, Status, Validierung
+│   ├── category.go          # Kategorie + Default-Set (Icon, Farbe)
+│   ├── cost.go              # Monats-Normierung, Monatssumme
+│   ├── due.go               # Fälligkeits-Logik (rein)
+│   ├── reminder.go          # NeedsReminder (rein)
+│   ├── stats.go             # Aggregation + Zahlungsprognose
+│   ├── port.go              # Interfaces: ContractRepo, Notifier, Clock, SessionStore
+│   └── fakes/               # FakeContractRepo, FakeNotifier, FakeClock, FakeSessionStore
+├── adapters/
+│   ├── config/config.go     # Env → Config-Struct
+│   ├── sqlite/              # ContractRepo-Impl + Migration + SessionStore (optional)
+│   ├── httpapi/             # ServeMux-Handler, JSON, Middleware (Auth)
+│   ├── auth/                # bcrypt-Verify, Session-Cookie
+│   └── notify/              # webhook.go, telegram.go (email.go später)
+web/                         # Svelte + Vite Quelle → dist/ (go:embed, Phase C)
+docs/                        # requirements.md, design.md, stories/
+Dockerfile · Makefile · AGENTS.md · STORIES.md
+```
+
+**Regel:** `core/` importiert nur Standardbibliothek (`time`, `errors`, `fmt`,
+`strings`, `context`). Kein `net/http`, keine DB, kein `os`. Adapter „entscheiden"
+nichts — sie übersetzen und delegieren an `core/`.
+
+## 3. Datenmodell & SQLite-Schema
+
+```sql
+CREATE TABLE IF NOT EXISTS contracts (
+    id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+    name                TEXT    NOT NULL,
+    category            TEXT    NOT NULL,
+    provider            TEXT    NOT NULL DEFAULT '',
+    cost                REAL    NOT NULL CHECK (cost > 0),
+    cycle               TEXT    NOT NULL,          -- monatlich|vierteljaehrlich|halbjahrlich|jaehrlich
+    next_payment         TEXT,                      -- ISO-Datum (YYYY-MM-DD) oder NULL
+    logo                TEXT    NOT NULL DEFAULT '',
+    url                 TEXT    NOT NULL DEFAULT '',
+    details             TEXT    NOT NULL DEFAULT '',-- Markdown
+    status              TEXT    NOT NULL,          -- active|cancelled|pending
+    last_reminder_date  TEXT,                      -- ISO-Datum, intern (REQ-053)
+    created_at          TEXT    NOT NULL,
+    updated_at          TEXT    NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS categories (             -- benutzerdefiniert (REQ-011)
+    name  TEXT PRIMARY KEY,
+    icon  TEXT NOT NULL DEFAULT '',
+    color TEXT NOT NULL DEFAULT ''
+);
+```
+
+Go-Struct (JSON-Snake-Case für Parität zur Karte):
+
+```go
+type Contract struct {
+    ID               int64      `json:"id"`
+    Name             string     `json:"name"`
+    Category         string     `json:"category"`
+    Provider         string     `json:"provider"`
+    Cost             float64    `json:"cost"`
+    Cycle            Cycle      `json:"cycle"`
+    NextPayment      *time.Time `json:"next_payment"`
+    Logo             string     `json:"logo"`
+    URL              string     `json:"url"`
+    Details          string     `json:"details"`
+    Status           Status     `json:"status"`
+    LastReminderDate *time.Time `json:"-"`          // intern
+    CreatedAt        time.Time  `json:"created_at"`
+    UpdatedAt        time.Time  `json:"updated_at"`
+}
+```
+
+## 4. Ports (Interfaces) — `internal/core/port.go`
+
+```go
+type Filter struct {
+    Category string // leer = alle
+    Status   string // leer = alle
+    Query    string // Freitext über name/provider
+}
+
+type ContractRepo interface {
+    List(ctx context.Context, f Filter) ([]Contract, error)
+    Get(ctx context.Context, id int64) (Contract, error)
+    Create(ctx context.Context, c Contract) (Contract, error) // ID wird gesetzt
+    Update(ctx context.Context, c Contract) (Contract, error)
+    Delete(ctx context.Context, id int64) error
+    // Reminder-Idempotenz (REQ-053)
+    MarkReminded(ctx context.Context, id int64, day time.Time) error
+}
+
+type CategoryRepo interface {
+    List(ctx context.Context) ([]Category, error)
+    Upsert(ctx context.Context, c Category) error
+}
+
+type Notifier interface {
+    Notify(ctx context.Context, m Message) error
+}
+
+type Message struct {
+    Contract Contract
+    DueDate  time.Time
+    Text     string
+}
+
+type Clock interface {
+    Now() time.Time
+}
+
+type SessionStore interface {
+    Create(token string, expiry time.Time) error
+    Valid(token string, now time.Time) bool
+    Delete(token string)
+}
+```
+
+## 5. Pure Core-Funktionen (Beispiele)
+
+```go
+// cost.go
+func MonthlyCost(c Contract) float64 {
+    switch c.Cycle {
+    case CycleQuarterly: return c.Cost / 3
+    case CycleHalfYearly: return c.Cost / 6
+    case CycleYearly:     return c.Cost / 12
+    default:              return c.Cost // monatlich
+    }
+}
+func MonthlyTotal(contracts []Contract) float64 { /* nur StatusActive summieren */ }
+
+// due.go
+func DueWithin(c Contract, now time.Time, days int) bool {
+    if c.NextPayment == nil { return false }
+    d := dateDiffDays(trunc(now), trunc(*c.NextPayment))
+    return d >= 0 && d <= days
+}
+
+// reminder.go
+func NeedsReminder(c Contract, now time.Time, days int) bool {
+    return c.Status == StatusActive && DueWithin(c, now, days) && !remindedToday(c, now)
+}
+
+// stats.go
+func CategoryBreakdown(contracts []Contract) map[string]float64 { /* normiert, aktiv */ }
+func PaymentForecast(contracts []Contract, now time.Time, months int) []MonthBucket { /* REQ-062 */ }
+```
+
+Alle oben sind **deterministisch und ohne IO testbar** (Zeit kommt als Parameter).
+
+## 6. API-Spezifikation (REST, JSON)
+
+Base: `/api`. Auth excepted: `/healthz`, `POST /api/auth/login`.
+
+| Methode | Pfad | Zweck |
+|---------|------|-------|
+| GET | `/healthz` | Health (ohne Auth) |
+| POST | `/api/auth/login` | `{password}` → setzt Session-Cookie |
+| POST | `/api/auth/logout` | Session entfernen |
+| GET | `/api/contracts?category=&status=&q=` | Liste (gefiltert) |
+| POST | `/api/contracts` | Anlegen → 201 + Contract |
+| GET | `/api/contracts/{id}` | Einzel |
+| PUT | `/api/contracts/{id}` | Aktualisieren |
+| DELETE | `/api/contracts/{id}` | Löschen → 204 |
+| GET | `/api/categories` | Kategorien (Default + custom) |
+| POST | `/api/categories` | Custom-Kategorie anlegen |
+| GET | `/api/stats` | `{monthly_total, by_category[], forecast[]}` |
+| GET | `/api/export?format=json\|csv` | Export |
+| POST | `/api/import?format=json\|csv` | Import → `{imported, errors[]}` |
+
+**Fehlerformat:** `{ "error": "<meldung>" }` mit passendem HTTP-Status
+(400 Validierung, 401 nicht auth, 404 nicht gefunden, 500_server).
+
+**Go-Routing:** Standard-`http.ServeMux` (Go ≥1.22) mit Method-Patterns und
+`{id}`-Wildcards — **keine** externe Router-Dependency.
+
+## 7. Auth-Design
+
+- Passwort liegt als **bcrypt-Hash** in Env `PACTPILOT_PASSWORD_HASH` (REQ-040).
+  Kein Hash gesetzt → Server startet im „Setup-Modus": nur `/healthz` + ein
+  Setup-Endpoint zum Setzen des ersten Passworts (schreibt in DB/Env-Hinweis).
+- Login: `bcrypt.CompareHashAndPassword`. Bei Erfolg: zufälliges Token
+  (32 Bytes), in `SessionStore` (In-Memory, Interface → fakebar) mit Expiry
+  (z. B. 30 Tage) eingetragen, als Cookie `pactpilot_session`
+  (`httpOnly`, `Secure`, `SameSite=Lax`) gesetzt.
+- Middleware prüft Cookie gegen `SessionStore.Valid` für alle geschützten Routen.
+- Session ist flüchtig (In-Memory): Neustart → erneuter Login. Bewusst für v1.
+
+## 8. Reminder-Design
+
+- Ein Goroutine in `main` mit Ticker (z. B. stündlich) oder einmal täglich zur
+  Konfigurationszeit. Nutzt `Clock` (fakebar), `ContractRepo.List`, `core.NeedsReminder`.
+- Für jeden fälligen Contract: `Notifier.Notify` + `repo.MarkReminded(id, today)`.
+- `Notifier` ist eine **Kette** aus konfigurierten Sendern (Webhook, Telegram).
+  Nicht konfigurierte Sender werden weggelassen; ein Sender-Fehler blockiert die
+  anderen nicht (Log, weiter).
+- Webhook: POST JSON `{contract, due_date, text}` an `NOTIFY_WEBHOOK_URL`.
+- Telegram: Bot-API `sendMessage` mit `NOTIFY_TELEGRAM_BOT_TOKEN` +
+  `NOTIFY_TELEGRAM_CHAT_ID`.
+
+## 9. Statistik-Design
+
+- `GET /api/stats` liefert:
+  - `monthly_total`: `core.MonthlyTotal(aktive)`
+  - `by_category`: `core.CategoryBreakdown` → `[{category, monthly, color, icon}]`
+  - `forecast`: `core.PaymentForecast(aktive, now, 6)` → `[{month, total, items[]}]`
+    (REQ-062: Zahlungsprognose statt echter Vergangenheits-Trend, da keine
+    Preis-Historie gespeichert wird).
+
+## 10. Import/Export-Design
+
+- **Export JSON:** Array aller Contracts (ohne interne Felder).
+- **Export CSV:** Spalten = öffentliche Felder; Header-Zeile.
+- **Import:** Parst Zeile für Zeile, validiert über `core.Validate`. Gültige
+  Zeilen werden angelegt, ungültige mit `{row, error}` gesammelt. Antwort
+  `{imported: n, errors: [...]}`. Kein Rollback bei Einzelfehlern (REQ-071).
+
+## 11. Frontend-Design (Phase C)
+
+- **Svelte 5 + Vite**, Build nach `web/dist`, eingebettet via
+  `//go:embed all:web/dist` + SPA-Fallback auf `index.html` für Non-API-Routen.
+- Routing: einfacher Client-Router (Grid / Detail / Stats / Settings).
+- **i18n:** zwei Text-Maps (`de`, `en`), Sprache in `localStorage`.
+- **Dark Mode:** CSS-Variablen, `prefers-color-scheme` + manueller Toggle.
+- **Markdown:** `details` wird im Frontend mit `marked` gerendert (Backend speichert
+  nur den Rohtext — keine Backend-Markdown-Dependency).
+- **Icons:** gebündeltes MDI-Set (z. B. `@mdi/js`) + freie Bild-URLs (REQ-Logo).
+- **API-Client:** dünner `fetch`-Wrapper mit Cookie-Credentials + Fehler-Handling.
+
+## 12. Deployment (Phase E)
+
+Multi-Stage-`Dockerfile`:
+
+```dockerfile
+# Stage 1: Frontend
+FROM node:22-alpine AS web
+WORKDIR /web
+COPY web/package*.json ./
+RUN npm ci
+COPY web/ ./
+RUN npm run build          # → /web/dist
+
+# Stage 2: Go-Build (embedet /web/dist)
+FROM golang:1.27-alpine AS build
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+COPY --from=web /web/dist ./web/dist
+ENV CGO_ENABLED=0
+RUN go build -o /out/pactpilot ./cmd/pactpilot
+
+# Stage 3: Final (statisch, kein CGO → scratch-tauglich)
+FROM alpine:3.20
+RUN adduser -D -u 10001 app
+COPY --from=build /out/pactpilot /usr/local/bin/pactpilot
+USER app
+ENV PORT=8080 PACTPILOT_DB=/data/pactpilot.db
+EXPOSE 8080
+VOLUME /data
+ENTRYPOINT ["pactpilot"]
+```
+
+`docker-compose.yml` (optional — **compose ist auf diesem Host nicht installiert**,
+reiner `docker build/run`-Pfad wird dokumentiert):
+
+```yaml
+services:
+  pactpilot:
+    build: .
+    ports: ["8080:8080"]
+    environment:
+      PACTPILOT_PASSWORD_HASH: "${PACTPILOT_PASSWORD_HASH}"
+      REMINDER_DAYS: "3"
+    volumes: ["pactpilot-data:/data"]
+volumes:
+  pactpilot-data:
+```
+
+## 13. Testing-Strategie
+
+- **Unit-Tests (Core):** pure Funktionen gegen Fakes/Parameter — `MonthlyCost`,
+  `MonthlyTotal`, `DueWithin`, `NeedsReminder`, `CategoryBreakdown`,
+  `PaymentForecast`, `Validate`. Keine DB, kein Netz, keine echte Uhr.
+- **Adapter-Tests:** `sqlite`-Repo gegen **temporäre In-Memory/Temp-DB**
+  (`modernc.org/sqlite` kann `:memory:`); `httpapi`-Handler gegen `httptest`
+  mit `FakeContractRepo`/`FakeSessionStore`; `auth` gegen Fake-Store;
+  `notify` gegen `httptest.Server` (Webhook) bzw. gemockte Telegram-Antwort.
+- **Scheduler-Test:** mit `FakeClock` + `FakeContractRepo` + `FakeNotifier` —
+  prüft, dass nur fällige Contracts benachrichtigt werden und Idempotenz greift.
+- **Frontend:** Vite-Unit-Tests (Vitest) für Kern-Logik (i18n, Formatierung);
+  E2E optional später (Playwright).
+
+## 14. Abhängigkeiten (bewusst minimal)
+
+| Dependency | Zweck | CGO |
+|------------|-------|-----|
+| `modernc.org/sqlite` | SQLite-Treiber (pure Go) | nein |
+| `golang.org/x/crypto/bcrypt` | Passwort-Hash | nein |
+| Standard-`net/http` (ServeMux) | Routing | — |
+| Frontend: `svelte`, `vite`, `marked`, `@mdi/js` | UI | — |
+
+Kein Web-Framework, kein ORM, kein externer Router — hält das Image klein und
+die Codebasis überschaubar.
+
+## 15. Bewusste Entscheidungen / Trade-offs
+
+- **Integer-IDs** (AUTOINCREMENT) statt UUIDs — einfacher, für Single-User ok.
+- **In-Memory-Sessions** — Neustart logged aus; bewusst für v1 (REQ-041).
+- **Zahlungsprognose statt Vergangenheits-Trend** — keine Preis-Historie vorhanden.
+- **Markdown im Frontend** — Backend bleibt dependency-frei.
+- **`modernc.org/sqlite` (kein CGO)** — ermöglicht statisches Binary + scratch-Image.

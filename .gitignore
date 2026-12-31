@@ -1,0 +1,32 @@
+# Go Build-Artefakte
+/bin/
+/dist/
+*.exe
+*.test
+*.out
+coverage.out
+coverage.html
+
+# Web (Svelte/Vite)
+web/node_modules/
+web/dist/
+!web/dist/.gitkeep
+
+# Daten / Secrets
+.env
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+data/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editoren
+.idea/
+.vscode/
+*.swp

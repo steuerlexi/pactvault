@@ -1,0 +1,106 @@
+# PactPilot — Requirements
+
+Status: **Freigegeben** (Dialog 2026-12-31). Quelle der Wahrheit gegen Chat-Drift.
+Jedes Requirement hat eine ID für Traceability (→ `docs/design.md`, `STORIES.md`).
+
+## Legende
+- **M** = Muss (v1), **S** = Soll (v1, nachrangig), **K** = Kann (vielleicht später)
+
+---
+
+## 1. Daten & CRUD
+
+| ID | Prio | Requirement |
+|----|------|-------------|
+| REQ-001 | M | Ein Contract hat die Felder: `name` (spflicht), `category` (spflicht), `provider` (opt), `cost` (pflicht, > 0), `cycle` (pflicht, Enum), `next_payment` (opt, Datum ISO), `logo` (opt), `url` (opt), `details` (opt, Markdown), `status` (pflicht, Enum). |
+| REQ-002 | M | `cycle`-Enum: `monatlich`, `vierteljaehrlich`, `halbjahrlich`, `jaehrlich`. |
+| REQ-003 | M | `status`-Enum: `active`, `cancelled`, `pending`. |
+| REQ-004 | M | Contract anlegen → wird in SQLite persistiert. |
+| REQ-005 | M | Einzelnen Contract lesen; Liste aller Contracts mit Filtern. |
+| REQ-006 | M | Contract aktualisieren. |
+| REQ-007 | M | Contract löschen (UI mit Bestätigung). |
+| REQ-008 | M | Validierung: Pflichtfelder, `cost > 0`, gültige Enums, gültiges Datumsformat. Ungültige Eingabe → HTTP 400 mit klarer Fehlermeldung. |
+
+## 2. Kategorien
+
+| ID | Prio | Requirement |
+|----|------|-------------|
+| REQ-010 | M | Standard-Kategorien mit Icon + Farbe: Versicherung, Streaming, Cloud & IT, Wohnen, Mobilität, Finanzen, Abo, Sonstiges. |
+| REQ-011 | S | Benutzerdefinierte Kategorien anlegen (Name + Icon + Farbe), persistiert. |
+| REQ-012 | M | Filtern von Contracts nach Kategorie. |
+
+## 3. Filter & Suche
+
+| ID | Prio | Requirement |
+|----|------|-------------|
+| REQ-013 | M | Filter nach Status. |
+| REQ-014 | M | Freitext-Suche über `name` und `provider`. |
+
+## 4. UI (Svelte-SPA)
+
+| ID | Prio | Requirement |
+|----|------|-------------|
+| REQ-020 | M | Grid-Ansicht mit Kacheln: Logo, Name, Anbieter, Kosten, Zyklus, nächste Fälligkeit, Status-Indikator. |
+| REQ-021 | M | Detail-Ansicht: Hero (Logo) + Meta-Grid + Markdown-gerenderte `details` + Aktion Buttons (Bearbeiten/Löschen/URL). |
+| REQ-022 | M | Anlegen/Bearbeiten als Formular, beim Bearbeiten vorausgefüllt. |
+| REQ-023 | M | Summary-Leiste: Zähler aktiv/gekündigt + **Monats-Gesamtkosten** (normiert). |
+| REQ-024 | M | i18n: Deutsch (Standard) + Englisch, umschaltbar und persistiert (localStorage). |
+| REQ-025 | M | Dark Mode: automatisch nach System + manueller Toggle. |
+| REQ-026 | S | Responsive Layout (Mobile → Desktop). |
+
+## 5. Kostenberechnung
+
+| ID | Prio | Requirement |
+|----|------|-------------|
+| REQ-030 | M | Zyklus-Monats-Normierung: monatlich=`cost`, vierteljährlich=`cost/3`, halbjährlich=`cost/6`, jährlich=`cost/12`. |
+| REQ-031 | M | Monatssumme = Summe der normierten Kosten aller **aktiven** Contracts. |
+
+## 6. Auth
+
+| ID | Prio | Requirement |
+|----|------|-------------|
+| REQ-040 | M | Single-User-Login per Passwort. Passwort liegt als bcrypt-Hash vor (Env `PACTPILOT_PASSWORD_HASH`). |
+| REQ-041 | M | Session über `httpOnly` + `Secure` + `SameSite=Lax` Cookie; Logout entfernt sie. |
+| REQ-042 | M | Alle API-Endpunkte außer `/healthz` und Login erfordern eine gültige Session. |
+
+## 7. Fälligkeitserinnerungen
+
+| ID | Prio | Requirement |
+|----|------|-------------|
+| REQ-050 | M | Hintergrund-Scheduler prüft aktive Contracts, deren `next_payment` innerhalb `REMINDER_DAYS` (Default 3) liegt. |
+| REQ-051 | M | Benachrichtigung über konfigurierbare Kanäle: **Webhook**, **Telegram**. Nicht konfigurierte Kanäle werden übersprungen (kein Fehler). |
+| REQ-052 | M | Reminder-Logik ist mit `FakeClock` testbar (keine echte Zeitabhängigkeit im Core). |
+| REQ-053 | S | Idempotenz: kein doppelter Reminder für denselben Contract am selben Tag (`last_reminder_date`). |
+| REQ-054 | K | E-Mail-Notifier (SMTP) später. |
+
+## 8. Statistiken
+
+| ID | Prio | Requirement |
+|----|------|-------------|
+| REQ-060 | M | Monats-Gesamtkosten (normiert, nur aktive). |
+| REQ-061 | M | Kostenaufschlüsselung pro Kategorie. |
+| REQ-062 | S | Zahlungsprognose: für die nächsten N Monate (Default 6) — welche aktiven Verträge fallen in welchem Monat fällig + Monatssumme (Cash-Flow-Trend). |
+
+## 9. Import / Export
+
+| ID | Prio | Requirement |
+|----|------|-------------|
+| REQ-070 | M | Export aller Contracts als JSON oder CSV. |
+| REQ-071 | M | Import aus JSON oder CSV; Fehler pro Zeile melden, ganzer Import scheitert nicht an einer einzelnen kaputten Zeile. |
+
+## 10. Betrieb & Deployment
+
+| ID | Prio | Requirement |
+|----|------|-------------|
+| REQ-080 | M | Docker-Image (Multi-Stage), Single Binary, SQLite in einem Volume. |
+| REQ-081 | M | Konfiguration über Env-Variablen (siehe `AGENTS.md`). |
+| REQ-082 | M | Health-Endpoint `/healthz`. |
+| REQ-083 | M | Daten überleben Neustarts (SQLite im Volume). |
+
+## 11. Qualität & Architektur
+
+| ID | Prio | Requirement |
+|----|------|-------------|
+| REQ-090 | M | `internal/core/` hat keine IO-/Framework-Imports; `internal/adapters/` sind dünne Wrapper. |
+| REQ-091 | M | Fake-Interfaces für jede externe Abhängigkeit (`FakeContractRepo`, `FakeNotifier`, `FakeClock`, `FakeSessionStore`). |
+| REQ-092 | M | Tests-first: `go test ./...` grün **ohne** echte DB/Netzwerk/Uhr. |
