@@ -8,6 +8,9 @@
 	let loading = $state(true)
 	let error = $state('')
 	let creating = $state(false)
+	let importFile = $state(null)
+	let importing = $state(false)
+	let importResult = $state(null)
 
 	onMount(() => {
 		// Theme aus localStorage laden
@@ -64,6 +67,62 @@
 			error = err.message
 		} finally {
 			creating = false
+		}
+	}
+
+	function exportCSV() {
+		window.location.href = '/api/contracts/export.csv'
+	}
+
+	function exportJSON() {
+		window.location.href = '/api/contracts/export.json'
+	}
+
+	async function handleImport(e) {
+		const file = e.target.files[0]
+		if (!file) return
+
+		importing = true
+		error = ''
+		importResult = null
+
+		try {
+			const text = await file.text()
+			const format = file.name.endsWith('.json') ? 'json' : 'csv'
+
+			let payload
+			if (format === 'json') {
+				const data = JSON.parse(text)
+				payload = {
+					format: 'json',
+					contracts: Array.isArray(data) ? data : [data],
+				}
+			} else {
+				payload = {
+					format: 'csv',
+					content: text,
+				}
+			}
+
+			const res = await fetch('/api/contracts/import', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				credentials: 'include',
+				body: JSON.stringify(payload),
+			})
+
+			if (!res.ok) {
+				const data = await res.json().catch(() => ({}))
+				throw new Error(data.error || res.statusText)
+			}
+
+			importResult = await res.json()
+			importFile = null
+			e.target.value = '' // Reset file input
+		} catch (err) {
+			error = err.message
+		} finally {
+			importing = false
 		}
 	}
 </script>
@@ -147,6 +206,42 @@
 				</button>
 			</form>
 		{/if}
+	</div>
+
+	<div class="section">
+		<h3>Daten</h3>
+
+		<div class="export-buttons">
+			<button onclick={exportCSV} class="export-btn">
+				📥 Export CSV
+			</button>
+			<button onclick={exportJSON} class="export-btn">
+				📥 Export JSON
+			</button>
+		</div>
+
+		<div class="import-section">
+			<h4>Import</h4>
+			<input
+				type="file"
+				bind:files={importFile}
+				onchange={handleImport}
+				accept=".csv,.json"
+				disabled={importing}
+			/>
+			{#if importing}
+				<p class="muted">Importiere …</p>
+			{/if}
+			{#if importResult}
+				<p class="success">
+					✓ Import erfolgreich: {importResult.imported} angelegt,
+					{importResult.skipped} übersprungen (von {importResult.total})
+				</p>
+			{/if}
+			{#if error}
+				<p class="error">{error}</p>
+			{/if}
+		</div>
 	</div>
 </section>
 
@@ -279,5 +374,45 @@
 	}
 	.muted {
 		color: var(--muted);
+	}
+	.export-buttons {
+		display: flex;
+		gap: 0.5rem;
+		margin-bottom: 1.5rem;
+		flex-wrap: wrap;
+	}
+	.export-btn {
+		padding: 0.6rem 1.2rem;
+		border-radius: 8px;
+		border: 1px solid var(--border);
+		background: var(--bg);
+		color: var(--text);
+		cursor: pointer;
+		font-size: 0.95rem;
+	}
+	.export-btn:hover {
+		background: var(--card);
+	}
+	.import-section {
+		padding-top: 1rem;
+		border-top: 1px solid var(--border);
+	}
+	.import-section h4 {
+		margin: 0 0 0.75rem;
+		font-size: 0.95rem;
+	}
+	.import-section input[type='file'] {
+		padding: 0.5rem;
+		border-radius: 8px;
+		border: 1px solid var(--border);
+		background: var(--bg);
+		color: var(--text);
+		font-size: 0.9rem;
+		width: 100%;
+	}
+	.success {
+		color: #4caf50;
+		font-size: 0.9rem;
+		margin: 0.5rem 0;
 	}
 </style>

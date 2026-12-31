@@ -65,6 +65,11 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("PUT /api/contracts/{id}", s.requireAuth(http.HandlerFunc(s.handleUpdateContract)))
 	mux.Handle("DELETE /api/contracts/{id}", s.requireAuth(http.HandlerFunc(s.handleDeleteContract)))
 
+	// Import/Export
+	mux.Handle("GET /api/contracts/export.csv", s.requireAuth(http.HandlerFunc(s.handleExportCSV)))
+	mux.Handle("GET /api/contracts/export.json", s.requireAuth(http.HandlerFunc(s.handleExportJSON)))
+	mux.Handle("POST /api/contracts/import", s.requireAuth(http.HandlerFunc(s.handleImport)))
+
 	mux.Handle("GET /api/categories", s.requireAuth(http.HandlerFunc(s.handleListCategories)))
 	mux.Handle("POST /api/categories", s.requireAuth(http.HandlerFunc(s.handleCreateCategory)))
 
