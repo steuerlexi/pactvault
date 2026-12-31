@@ -50,6 +50,7 @@ Jede Story = eigener Branch `feature/<id>-<slug>`, **Tests zuerst**, QA-Gate vor
 |----|-------|--------|--------------|
 | F-01 | Android-APK (Capacitor) + Token-Auth/CORS | Erledigt | E-01 |
 | F-02 | Android Safe Area + Nav-Overflow | Erledigt | F-01 |
+| F-03 | Update-Check (GitHub-Releases) | Erledigt | F-01 |
 
 ## Parallelsierung
 - Nach **A-02** können A-03 und A-04 parallel laufen (unterschiedliche Dateien).

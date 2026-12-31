@@ -1,6 +1,8 @@
 <script>
 	import { onMount } from 'svelte'
 	import { api } from '../api.js'
+	import { checkForUpdate, openRelease } from '../update.js'
+	import { APP_VERSION } from '../version.js'
 
 	let theme = $state('auto') // 'light' | 'dark' | 'auto'
 	let categories = $state([])
@@ -12,6 +14,23 @@
 	let importing = $state(false)
 	let importResult = $state(null)
 	let serverUrl = $state('')
+
+	// Update-Check (Story F-03)
+	let updateState = $state('idle') // idle | checking | up-to-date | available | error
+	let updateResult = $state(null)
+	let lastCheck = $state('')
+
+	async function manualUpdateCheck() {
+		updateState = 'checking'
+		const r = await checkForUpdate({ force: true })
+		lastCheck = new Date().toLocaleString('de-DE')
+		if (!r) {
+			updateState = 'error'
+			return
+		}
+		updateResult = r
+		updateState = r.hasUpdate ? 'available' : 'up-to-date'
+	}
 
 	onMount(() => {
 		// Theme aus localStorage laden
@@ -239,6 +258,39 @@
 		<p class="muted small">
 			Aktuell: {localStorage.getItem('pactvault-api-base') || 'lokal (Web-Modus)'}
 		</p>
+	</div>
+
+	<div class="section">
+		<h3>App &amp; Update</h3>
+		<div class="update-row">
+			<p class="version-line">
+				Version: <strong>v{APP_VERSION}</strong>
+			</p>
+			<button
+				class="update-check-btn"
+				onclick={manualUpdateCheck}
+				disabled={updateState === 'checking'}
+			>
+				{updateState === 'checking' ? 'Prüfe …' : 'Nach Updates suchen'}
+			</button>
+		</div>
+		{#if updateState === 'up-to-date'}
+			<p class="hint">✓ Du bist auf dem neuesten Stand.</p>
+		{:else if updateState === 'available'}
+			<p class="hint">
+				🎉 v{updateResult.latest} ist verfügbar.
+				<button class="update-open-link" onclick={() => openRelease(updateResult.url)}>
+					Herunterladen
+				</button>
+			</p>
+		{:else if updateState === 'error'}
+			<p class="hint">
+				Update-Check fehlgeschlagen — offline oder GitHub-Rate-Limit (60/h).
+			</p>
+		{/if}
+		{#if lastCheck}
+			<p class="muted small">Zuletzt geprüft: {lastCheck}</p>
+		{/if}
 	</div>
 
 	<div class="section">
@@ -470,6 +522,39 @@
 		color: #fff;
 		cursor: pointer;
 		font-size: 0.95rem;
+	}
+	.update-row {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+		flex-wrap: wrap;
+		margin: 0.5rem 0;
+	}
+	.version-line {
+		margin: 0;
+	}
+	.update-check-btn {
+		padding: 0.5rem 1rem;
+		border-radius: 8px;
+		border: 1px solid var(--accent);
+		background: var(--accent);
+		color: #fff;
+		cursor: pointer;
+		font-size: 0.9rem;
+	}
+	.update-check-btn:disabled {
+		opacity: 0.6;
+		cursor: default;
+	}
+	.update-open-link {
+		border: none;
+		background: transparent;
+		color: var(--accent);
+		cursor: pointer;
+		font-size: 0.95rem;
+		text-decoration: underline;
+		padding: 0;
 	}
 	.small {
 		font-size: 0.8rem;

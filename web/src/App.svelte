@@ -2,6 +2,8 @@
 	import { onMount } from 'svelte'
 	import { route, navigate } from './lib/router.js'
 	import { api, setToken } from './lib/api.js'
+	import { checkForUpdate, dismissUpdate, openRelease } from './lib/update.js'
+	import { APP_VERSION } from './lib/version.js'
 	import Login from './lib/views/Login.svelte'
 	import Home from './lib/views/Home.svelte'
 	import Detail from './lib/views/Detail.svelte'
@@ -11,6 +13,22 @@
 
 	// auth: null = prüfe, false = Login zeigen, true = App zeigen
 	let authed = $state(null)
+
+	// Update-Check (Story F-03): gedrosselter Auto-Check, sobald eingeloggt.
+	// Als $effect (nicht in onMount), damit BEIDE Pfade abgedeckt sind:
+	// bestehende Session beim Start UND frischer Login (onsuccess setzt
+	// authed erst nach dem onMount-Lauf).
+	let updateInfo = $state(null)
+
+	$effect(() => {
+		if (authed !== true) {
+			updateInfo = null
+			return
+		}
+		checkForUpdate().then((r) => {
+			if (r && r.hasUpdate) updateInfo = r
+		})
+	})
 
 	onMount(async () => {
 		try {
@@ -60,6 +78,27 @@
 			</nav>
 			<button class="logout" onclick={logout} title="Abmelden">Abmelden</button>
 		</header>
+
+		{#if updateInfo && updateInfo.hasUpdate && !updateInfo.dismissed}
+			<div class="update-banner" role="status">
+				<span>
+					🎉 PactVault v{updateInfo.latest} ist verfügbar
+					<span class="update-current">(du hast v{APP_VERSION})</span>
+				</span>
+				<button class="update-open" onclick={() => openRelease(updateInfo.url)}>
+					Herunterladen
+				</button>
+				<button
+					class="update-later"
+					onclick={() => {
+						dismissUpdate(updateInfo.latest)
+						updateInfo = null
+					}}
+				>
+					Später
+				</button>
+			</div>
+		{/if}
 
 		<main>
 			{#if $route.path === '/'}
@@ -159,6 +198,38 @@
 		margin: 0 auto;
 		/* Geste navigationsleiste unten nicht überdecken */
 		padding-bottom: env(safe-area-inset-bottom, 0px);
+	}
+	.update-banner {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		flex-wrap: wrap;
+		padding: 0.6rem 1rem;
+		background: var(--accent);
+		color: #fff;
+		font-size: 0.9rem;
+	}
+	.update-current {
+		opacity: 0.75;
+	}
+	.update-open {
+		border: none;
+		background: #fff;
+		color: var(--accent);
+		padding: 0.3rem 0.8rem;
+		border-radius: 8px;
+		cursor: pointer;
+		font-size: 0.85rem;
+		font-weight: 600;
+	}
+	.update-later {
+		border: 1px solid rgba(255, 255, 255, 0.6);
+		background: transparent;
+		color: #fff;
+		padding: 0.3rem 0.8rem;
+		border-radius: 8px;
+		cursor: pointer;
+		font-size: 0.85rem;
 	}
 	.center {
 		min-height: 100vh;

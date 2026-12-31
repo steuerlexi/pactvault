@@ -1,5 +1,6 @@
 <script>
 	import { api, setToken } from '../api.js'
+	import { APP_VERSION } from '../version.js'
 
 	let { onsuccess } = $props()
 
@@ -46,6 +47,8 @@
 		{#if error}
 			<p class="error">{error}</p>
 		{/if}
+
+		<p class="version-foot">v{APP_VERSION}</p>
 	</form>
 </div>
 
@@ -106,5 +109,11 @@
 		color: var(--danger);
 		font-size: 0.85rem;
 		margin: 0.25rem 0 0;
+	}
+	.version-foot {
+		margin: 0.75rem 0 0;
+		font-size: 0.75rem;
+		text-align: center;
+		color: var(--muted);
 	}
 </style>

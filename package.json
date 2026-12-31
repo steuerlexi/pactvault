@@ -5,6 +5,7 @@
   "private": true,
   "dependencies": {
     "@capacitor/android": "^7.4.4",
+    "@capacitor/browser": "^7.0.5",
     "@capacitor/core": "^7.4.4"
   },
   "devDependencies": {
