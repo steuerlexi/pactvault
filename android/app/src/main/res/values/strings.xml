@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">PactPilot</string>
-    <string name="title_activity_main">PactPilot</string>
-    <string name="package_name">com.pactpilot.app</string>
-    <string name="custom_url_scheme">com.pactpilot.app</string>
+    <string name="app_name">PactVault</string>
+    <string name="title_activity_main">PactVault</string>
+    <string name="package_name">com.pactvault.app</string>
+    <string name="custom_url_scheme">com.pactvault.app</string>
 </resources>

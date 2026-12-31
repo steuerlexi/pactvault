@@ -5,7 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 
-	"github.com/steuerlexi/pactpilot/internal/core"
+	"github.com/steuerlexi/pactvault/internal/core"
 )
 
 // CategoryRepo implementiert core.CategoryRepo auf SQLite (nur benutzerdefinierte

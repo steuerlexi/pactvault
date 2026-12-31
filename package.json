@@ -1,7 +1,7 @@
 {
-  "name": "pactpilot",
+  "name": "pactvault",
   "version": "1.0.0",
-  "description": "PactPilot - Contract & Subscription Manager",
+  "description": "PactVault - Contract & Subscription Manager",
   "private": true,
   "dependencies": {
     "@capacitor/android": "^7.4.4",

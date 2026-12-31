@@ -1,13 +1,13 @@
-// Dünner fetch-Wrapper für die PactPilot-API (design §11).
+// Dünner fetch-Wrapper für die PactVault-API (design §11).
 // Sendet Cookies mit (credentials: 'include') und normalisiert Fehler.
 //
 // Base-URL: in der Web-Version relativ (/api). In der Android-App (WebView)
 // kann über die Einstellungen eine Server-URL gesetzt werden
-// (localStorage 'pactpilot-api-base', z.B. 'http://192.168.1.10:8080/api').
+// (localStorage 'pactvault-api-base', z.B. 'http://192.168.1.10:8080/api').
 
 function getBase() {
 	if (typeof localStorage !== 'undefined') {
-		const custom = localStorage.getItem('pactpilot-api-base')
+		const custom = localStorage.getItem('pactvault-api-base')
 		if (custom) return custom.replace(/\/$/, '')
 	}
 	return '/api'
@@ -17,7 +17,7 @@ function getBase() {
 // Session-Token, das wir als Authorization-Header mitschicken (WebView kann
 // Cross-Origin-Cookies mit SameSite=Lax nicht senden). In der Web-Version
 // bleibt der Token ungenutzt — das Cookie trägt die Session.
-const TOKEN_KEY = 'pactpilot-token'
+const TOKEN_KEY = 'pactvault-token'
 
 export function getToken() {
 	if (typeof localStorage === 'undefined') return ''

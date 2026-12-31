@@ -21,7 +21,7 @@ const sessionTTL = 30 * 24 * time.Hour
 func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 	if s.verifier == nil || !s.verifier.Configured() {
 		writeError(w, http.StatusServiceUnavailable,
-			"kein Passwort konfiguriert — PACTPILOT_PASSWORD oder PACTPILOT_PASSWORD_HASH setzen")
+			"kein Passwort konfiguriert — PACTVAULT_PASSWORD oder PACTVAULT_PASSWORD_HASH setzen")
 		return
 	}
 	var body struct {

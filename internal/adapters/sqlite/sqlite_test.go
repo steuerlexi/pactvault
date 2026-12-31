@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/steuerlexi/pactpilot/internal/core"
+	"github.com/steuerlexi/pactvault/internal/core"
 )
 
 // testDB öffnet eine frische temporäre DB (sauber pro Test).

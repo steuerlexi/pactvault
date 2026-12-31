@@ -6,12 +6,12 @@ import (
 	"io/fs"
 	"net/http"
 
-	"github.com/steuerlexi/pactpilot/internal/adapters/config"
-	"github.com/steuerlexi/pactpilot/internal/core"
+	"github.com/steuerlexi/pactvault/internal/adapters/config"
+	"github.com/steuerlexi/pactvault/internal/core"
 )
 
 // SessionCookieName ist der Name des Session-Cookies (REQ-041).
-const SessionCookieName = "pactpilot_session"
+const SessionCookieName = "pactvault_session"
 
 // Deps bündelt die fachlichen Abhängigkeiten (Repos, Notifier).
 // Nicht gesetzte Felder deaktivieren die zugehörigen Routen.

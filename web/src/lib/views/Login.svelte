@@ -26,7 +26,7 @@
 
 <div class="login-wrap">
 	<form class="login" onsubmit={submit}>
-		<h1>PactPilot</h1>
+		<h1>PactVault</h1>
 		<p class="sub">Verträge &amp; Abonnements verwalten</p>
 
 		<label for="pw">Passwort</label>

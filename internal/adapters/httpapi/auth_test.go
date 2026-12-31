@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/steuerlexi/pactpilot/internal/adapters/config"
-	"github.com/steuerlexi/pactpilot/internal/core/fakes"
+	"github.com/steuerlexi/pactvault/internal/adapters/config"
+	"github.com/steuerlexi/pactvault/internal/core/fakes"
 )
 
 func TestLoginSuccess(t *testing.T) {

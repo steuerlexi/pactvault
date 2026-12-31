@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/steuerlexi/pactpilot/internal/core"
+	"github.com/steuerlexi/pactvault/internal/core"
 )
 
 // Repo implementiert core.ContractRepo auf SQLite.

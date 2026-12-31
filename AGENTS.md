@@ -1,4 +1,4 @@
-# PactPilot — Repo-Leitplanken
+# PactVault — Repo-Leitplanken
 
 Eigenständige, Docker-lauffähige Web-App zur Verwaltung von Verträgen & Abonnements.
 Nachfolger der HA-Lovelace-Karte `pactpilot-card` (gleiche Domäne, ohne HA-Abhängigkeit).
@@ -60,9 +60,9 @@ make docker    # Docker-Image bauen
 | Variable | Zweck | Default |
 |----------|-------|---------|
 | `PORT` | HTTP-Port | `8080` |
-| `PACTPILOT_DB` | SQLite-Pfad | `./data/pactpilot.db` |
-| `PACTPILOT_PASSWORD` | Login-Passwort (Klartext, wird in-memory gehasht) | — |
-| `PACTPILOT_PASSWORD_HASH` | bcrypt-Hash des Logins (bevorzugt) | — |
+| `PACTVAULT_DB` | SQLite-Pfad | `./data/pactvault.db` |
+| `PACTVAULT_PASSWORD` | Login-Passwort (Klartext, wird in-memory gehasht) | — |
+| `PACTVAULT_PASSWORD_HASH` | bcrypt-Hash des Logins (bevorzugt) | — |
 | `REMINDER_DAYS` | Vorlauf für Fälligkeitserinnerung | `3` |
 | `NOTIFY_WEBHOOK_URL` | Webhook-Notifier (optional) | — |
 | `NOTIFY_TELEGRAM_*` | Telegram-Notifier (optional) | — |

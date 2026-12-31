@@ -1,4 +1,4 @@
-// Package core enthält die pure Domänenlogik von PactPilot.
+// Package core enthält die pure Domänenlogik von PactVault.
 //
 // Wichtig: core/ darf keine IO-, Framework- oder DB-Imports haben. Alle
 // Entscheidungen (Validierung, Kosten, Fälligkeit, Statistik) leben hier und

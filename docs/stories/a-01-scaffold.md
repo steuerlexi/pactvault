@@ -13,7 +13,7 @@ weiteren Stories bauen und testen können.
 ## Developer Targets (exakt, nicht mehr/nicht weniger)
 - [ ] `go.mod`/`go.sum` mit `modernc.org/sqlite` + `golang.org/x/crypto/bcrypt`
 - [ ] `Makefile` mit Targets `build`, `test`, `lint`, `fmt`, `vet`, `run`
-- [ ] `cmd/pactpilot/main.go` — minimaler Start (liest PORT, loggt "listening")
+- [ ] `cmd/pactvault/main.go` — minimaler Start (liest PORT, loggt "listening")
 - [ ] `.gitignore` (bereits vorhanden, prüfen)
 
 ## Akzeptanzkriterien (prüft QA-Manager)
@@ -23,5 +23,5 @@ weiteren Stories bauen und testen können.
 - [ ] Dependencies in `go.mod` vorhanden und versioniert
 
 ## Testkriterien (müssen VOR Implementierung existieren)
-- [ ] Scaffold-Check: `go build ./cmd/pactpilot` erfolgreich
+- [ ] Scaffold-Check: `go build ./cmd/pactvault` erfolgreich
 - [ ] `go test ./...` läuft durch (0 Tests akzeptabel für reine Scaffold-Story)

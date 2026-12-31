@@ -8,7 +8,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/steuerlexi/pactpilot/internal/core"
+	"github.com/steuerlexi/pactvault/internal/core"
 )
 
 // TelegramNotifier verschickt Erinnerungen per Telegram-Bot-API (REQ-051).

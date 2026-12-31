@@ -1,4 +1,4 @@
-# PactPilot — Design
+# PactVault — Design
 
 Status: **Entwurf freigegeben** (Dialog 2026-12-31). Setzt `docs/requirements.md` um.
 Architekturbildschirm: **Funktion (`core/`) vs. Konnektivität (`adapters/`)** mit
@@ -6,7 +6,7 @@ Fake-Interfaces für alle externen Abhängigkeiten.
 
 ## 1. Übersicht
 
-PactPilot ist eine eigenständige, Docker-lauffähige Web-App. Ein Go-Binary bedient
+PactVault ist eine eigenständige, Docker-lauffähige Web-App. Ein Go-Binary bedient
 REST-API **und** die eingebettete Svelte-SPA. Daten liegen in SQLite (eine Datei im
 Volume). Ein einzelner Login schützt die sensiblen Vertragsdaten.
 
@@ -17,7 +17,7 @@ Volume). Ein einzelner Login schützt die sensiblen Vertragsdaten.
 └───────────────┬──────────────────────────────────────────┘
                 │ fetch /api/*  (Session-Cookie)
 ┌───────────────▼──────────────────────────────────────────┐
-│ Go-Binary (cmd/pactpilot)                                │
+│ Go-Binary (cmd/pactvault)                                │
 │  ┌────────────────────────────────────────────────────┐  │
 │  │ internal/adapters                                  │  │
 │  │  httpapi  · auth · sqlite · notify · config        │  │
@@ -32,14 +32,14 @@ Volume). Ein einzelner Login schützt die sensiblen Vertragsdaten.
 └──────────────────────────────────────────────────────────┘
                 │ database/sql (modernc.org/sqlite, kein CGO)
         ┌───────▼───────┐
-        │ SQLite-Datei  │  /data/pactpilot.db (Volume)
+        │ SQLite-Datei  │  /data/pactvault.db (Volume)
         └───────────────┘
 ```
 
 ## 2. Paketstruktur
 
 ```
-cmd/pactpilot/main.go        # Wiring: Config → Repos → HTTP-Server + Scheduler
+cmd/pactvault/main.go        # Wiring: Config → Repos → HTTP-Server + Scheduler
 internal/
 ├── core/                    # PURE Domäne — KEINE IO-/Framework-Imports
 │   ├── contract.go          # Contract, Cycle, Status, Validierung
@@ -219,12 +219,12 @@ Base: `/api`. Auth excepted: `/healthz`, `POST /api/auth/login`.
 
 ## 7. Auth-Design
 
-- Passwort liegt als **bcrypt-Hash** in Env `PACTPILOT_PASSWORD_HASH` (REQ-040).
+- Passwort liegt als **bcrypt-Hash** in Env `PACTVAULT_PASSWORD_HASH` (REQ-040).
   Kein Hash gesetzt → Server startet im „Setup-Modus": nur `/healthz` + ein
   Setup-Endpoint zum Setzen des ersten Passworts (schreibt in DB/Env-Hinweis).
 - Login: `bcrypt.CompareHashAndPassword`. Bei Erfolg: zufälliges Token
   (32 Bytes), in `SessionStore` (In-Memory, Interface → fakebar) mit Expiry
-  (z. B. 30 Tage) eingetragen, als Cookie `pactpilot_session`
+  (z. B. 30 Tage) eingetragen, als Cookie `pactvault_session`
   (`httpOnly`, `Secure`, `SameSite=Lax`) gesetzt.
 - Middleware prüft Cookie gegen `SessionStore.Valid` für alle geschützten Routen.
 - Session ist flüchtig (In-Memory): Neustart → erneuter Login. Bewusst für v1.
@@ -291,17 +291,17 @@ RUN go mod download
 COPY . .
 COPY --from=web /web/dist ./web/dist
 ENV CGO_ENABLED=0
-RUN go build -o /out/pactpilot ./cmd/pactpilot
+RUN go build -o /out/pactvault ./cmd/pactvault
 
 # Stage 3: Final (statisch, kein CGO → scratch-tauglich)
 FROM alpine:3.20
 RUN adduser -D -u 10001 app
-COPY --from=build /out/pactpilot /usr/local/bin/pactpilot
+COPY --from=build /out/pactvault /usr/local/bin/pactvault
 USER app
-ENV PORT=8080 PACTPILOT_DB=/data/pactpilot.db
+ENV PORT=8080 PACTVAULT_DB=/data/pactvault.db
 EXPOSE 8080
 VOLUME /data
-ENTRYPOINT ["pactpilot"]
+ENTRYPOINT ["pactvault"]
 ```
 
 `docker-compose.yml` (optional — **compose ist auf diesem Host nicht installiert**,
@@ -309,15 +309,15 @@ reiner `docker build/run`-Pfad wird dokumentiert):
 
 ```yaml
 services:
-  pactpilot:
+  pactvault:
     build: .
     ports: ["8080:8080"]
     environment:
-      PACTPILOT_PASSWORD_HASH: "${PACTPILOT_PASSWORD_HASH}"
+      PACTVAULT_PASSWORD_HASH: "${PACTVAULT_PASSWORD_HASH}"
       REMINDER_DAYS: "3"
-    volumes: ["pactpilot-data:/data"]
+    volumes: ["pactvault-data:/data"]
 volumes:
-  pactpilot-data:
+  pactvault-data:
 ```
 
 ## 13. Testing-Strategie

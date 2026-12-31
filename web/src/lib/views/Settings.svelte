@@ -15,12 +15,12 @@
 
 	onMount(() => {
 		// Theme aus localStorage laden
-		const saved = localStorage.getItem('pactpilot-theme') || 'auto'
+		const saved = localStorage.getItem('pactvault-theme') || 'auto'
 		theme = saved
 		applyTheme(saved)
 
 		// Server-URL (für Android-App) laden
-		serverUrl = localStorage.getItem('pactpilot-api-base') || ''
+		serverUrl = localStorage.getItem('pactvault-api-base') || ''
 
 		// Kategorien laden
 		loadCategories()
@@ -37,7 +37,7 @@
 
 	function setTheme(t) {
 		theme = t
-		localStorage.setItem('pactpilot-theme', t)
+		localStorage.setItem('pactvault-theme', t)
 		applyTheme(t)
 	}
 
@@ -85,9 +85,9 @@
 	function saveServerUrl() {
 		const url = serverUrl.trim()
 		if (url) {
-			localStorage.setItem('pactpilot-api-base', url.replace(/\/$/, '') + '/api')
+			localStorage.setItem('pactvault-api-base', url.replace(/\/$/, '') + '/api')
 		} else {
-			localStorage.removeItem('pactpilot-api-base')
+			localStorage.removeItem('pactvault-api-base')
 		}
 		error = ''
 	}
@@ -225,7 +225,7 @@
 	<div class="section">
 		<h3>Server</h3>
 		<p class="hint">
-			Nur für die Android-App: URL des PactPilot-Servers (z.B.
+			Nur für die Android-App: URL des PactVault-Servers (z.B.
 			<code>http://192.168.1.10:8080</code>). In der Web-Version leer lassen.
 		</p>
 		<div class="server-row">
@@ -237,7 +237,7 @@
 			<button onclick={saveServerUrl}>Speichern</button>
 		</div>
 		<p class="muted small">
-			Aktuell: {localStorage.getItem('pactpilot-api-base') || 'lokal (Web-Modus)'}
+			Aktuell: {localStorage.getItem('pactvault-api-base') || 'lokal (Web-Modus)'}
 		</p>
 	</div>
 

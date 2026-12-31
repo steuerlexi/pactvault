@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/steuerlexi/pactpilot/internal/core"
+	"github.com/steuerlexi/pactvault/internal/core"
 )
 
 func TestFakeContractRepo_CRUD(t *testing.T) {

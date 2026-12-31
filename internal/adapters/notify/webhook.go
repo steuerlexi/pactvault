@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/steuerlexi/pactpilot/internal/core"
+	"github.com/steuerlexi/pactvault/internal/core"
 )
 
 // WebhookNotifier verschickt Erinnerungen per HTTP-POST an eine externe URL (REQ-051).

@@ -7,7 +7,7 @@ import (
 
 func clearEnv(t *testing.T) {
 	t.Helper()
-	for _, k := range []string{"PORT", "PACTPILOT_DB", "PACTPILOT_PASSWORD_HASH", "REMINDER_DAYS", "NOTIFY_WEBHOOK_URL"} {
+	for _, k := range []string{"PORT", "PACTVAULT_DB", "PACTVAULT_PASSWORD_HASH", "REMINDER_DAYS", "NOTIFY_WEBHOOK_URL"} {
 		os.Unsetenv(k)
 	}
 }
@@ -24,7 +24,7 @@ func TestConfigDefaults(t *testing.T) {
 	if cfg.ReminderDays != 3 {
 		t.Errorf("reminder-default: %d", cfg.ReminderDays)
 	}
-	if cfg.DBPath != "./data/pactpilot.db" {
+	if cfg.DBPath != "./data/pactvault.db" {
 		t.Errorf("db-default: %s", cfg.DBPath)
 	}
 }
@@ -33,7 +33,7 @@ func TestConfigFromEnv(t *testing.T) {
 	clearEnv(t)
 	os.Setenv("PORT", "9090")
 	os.Setenv("REMINDER_DAYS", "7")
-	os.Setenv("PACTPILOT_DB", "/tmp/x.db")
+	os.Setenv("PACTVAULT_DB", "/tmp/x.db")
 	defer clearEnv(t)
 
 	cfg, err := Load()

@@ -1,4 +1,4 @@
-# PactPilot — Story-Index
+# PactVault — Story-Index
 
 Status-Workflow: `Geplant → In Arbeit → Erledigt`.
 Jede Story = eigener Branch `feature/<id>-<slug>`, **Tests zuerst**, QA-Gate vor Merge.

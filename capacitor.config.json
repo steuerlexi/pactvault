@@ -1,6 +1,6 @@
 {
-  "appId": "com.pactpilot.app",
-  "appName": "PactPilot",
+  "appId": "com.pactvault.app",
+  "appName": "PactVault",
   "webDir": "web/dist",
   "server": {
     "androidScheme": "https",
