@@ -121,3 +121,10 @@ Jedes Requirement hat eine ID für Traceability (→ `docs/design.md`, `STORIES.
 |----|------|-------------|
 | REQ-099 | M | Der Update-Check (F-03) wertet die Assets des neuesten GitHub-Releases aus und stellt die APK-Download-URL bereit: das `.apk`-Asset (Endung case-insensitiv) mit Download-URL, bei mehreren nach Nameshalt „PactVault" bevorzugt. |
 | REQ-100 | M | Banner und Einstellungen zeigen bei verfügbarem Update einen „APK laden"-Button, der den APK-Download im System-Browser (Android) bzw. im neuen Tab (Web) öffnet. Gibt es in der Release kein APK-Asset, greift der Fallback auf die Release-Seite. |
+
+## 14. Vertrag-UX — direkt editierbar + Markdown-Editor (Phase J-01)
+
+| ID | Prio | Requirement |
+|----|------|-------------|
+| REQ-101 | M | Ein Klick auf eine Vertrags-Kachel öffnet den Vertrag **direkt editierbar** (alle Felder inklusive Details im Editor-Zustand); es gibt keinen separaten read-only-Detail-Schritt und keinen großen „Bearbeiten"-Button mehr. Das Löschen bleibt möglich, ist aber eine dezente Icon-Ikone im Header (mit Rückfrage). |
+| REQ-102 | M | Das Details-Feld ist ein **Markdown-Editor mit Live-Vorschau** (Text links, gerenderte Vorschau rechts; auf schmalen Screens gestapelt) inkl. Toolbar (Überschrift, Fett, Kursiv, Liste, Zitat, Code, Link). Die Toolbar-Transformationen sind pure Funktionen und unit-testbar. |
