@@ -4,7 +4,8 @@ Self-hosted Web-App zur Verwaltung von **Verträgen & Abonnements** — Nachfolg
 Home-Assistant-Karte [`pactpilot-card`](https://github.com/steuerlexi/pactpilot-card),
 als eigenständige Docker-Anwendung ohne HA-Abhängigkeit.
 
-> ⚠️ **Status:** In Entwicklung (Projekt-Setup & Planung). Features können sich ändern.
+> **Status:** Lauffähig — Web-App, Docker-Deploy und Android-Debug-APK verfügbar.
+> Aktive Weiterentwicklung.
 
 ## Features
 
@@ -16,7 +17,11 @@ als eigenständige Docker-Anwendung ohne HA-Abhängigkeit.
 - 🔔 Fälligkeitserinnerungen via Webhook / Telegram
 - 📊 Statistiken: Monatskosten, pro Kategorie, Trend
 - 📥 Import/Export als CSV & JSON
-- 🔐 Einzelner Login (Passwort + Session)
+- 🔐 Einzelner Login (Passwort + Session) — optional zusätzlich **OIDC-Login**
+- 🎨 **Iconify-Icons** für Kategorien & Logos (inkl. Markenlogos wie Netflix, Spotify)
+- 🔌 **MCP-Endpoint** (`/mcp`) für KI-Clients (OpenCode, Claude, …)
+- 🔄 **Update-Check** gegen GitHub-Releases (Banner + Settings)
+- 📱 **Android-APK** (Capacitor/WebView) mit Safe-Area & Server-URL-Konfiguration
 - 🌐 Deutsch + Englisch, Dark Mode
 
 ## Tech-Stack
@@ -28,15 +33,55 @@ Requirements & Design, [`STORIES.md`](STORIES.md) für den Umsetzungsplan.
 
 ## Quickstart (Docker)
 
-> Noch nicht funktionsfähig — wird mit Phase E (Deploy) fertig.
+### Mit Docker Compose (empfohlen)
+
+```bash
+git clone https://github.com/steuerlexi/pactvault.git
+cd pactvault
+cp .env.example .env      # danach PACTVAULT_PASSWORD (oder _HASH) setzen
+docker compose up -d --build
+```
+
+Die App ist danach unter **http://localhost:8080** erreichbar. Die SQLite-Daten
+liegen im benannten Volume `pactvault-data` (überlebt Updates & Neustarts).
+
+### Konfiguration via `.env`
+
+Alle Einstellungen laufen über Umgebungsvariablen. Vorlage:
+[`.env.example`](.env.example) — nach `.env` kopieren (bleibt dank `.gitignore`
+lokal). Komplette Referenz:
+
+| Variable | Zweck | Default |
+|----------|-------|---------|
+| `PACTVAULT_PASSWORD` | Login-Passwort (Klartext) | — |
+| `PACTVAULT_PASSWORD_HASH` | bcrypt-Hash des Logins (bevorzugt) | — |
+| `PORT` | HTTP-Port | `8080` |
+| `PACTVAULT_DB` | SQLite-Pfad | `/data/pactvault.db` (Docker) |
+| `REMINDER_DAYS` | Vorlauf für Fälligkeitserinnerung | `3` |
+| `NOTIFY_WEBHOOK_URL` | Webhook-Notifier (optional) | — |
+| `NOTIFY_TELEGRAM_BOT_TOKEN` | Telegram-Bot-Token (optional) | — |
+| `NOTIFY_TELEGRAM_CHAT_ID` | Telegram-Chat-ID (optional) | — |
+| `PACTVAULT_MCP_TOKEN` | Statischer Token für `/mcp` (KI-Zugriff) | — |
+| `PACTVAULT_OIDC_ISSUER` | OIDC: Issuer-URL des Providers | — |
+| `PACTVAULT_OIDC_CLIENT_ID` | OIDC: Client-ID | — |
+| `PACTVAULT_OIDC_CLIENT_SECRET` | OIDC: Client-Secret | — |
+| `PACTVAULT_OIDC_REDIRECT_URI` | OIDC: Callback-URL (`…/api/auth/oidc/callback`) | — |
+| `PACTVAULT_OIDC_SCOPES` | OIDC: Scopes | `openid profile email` |
+
+### Ohne Compose (`docker run`)
 
 ```bash
 docker build -t pactvault .
 docker run -d --name pactvault -p 8080:8080 \
-  -e PACTVAULT_PASSWORD_HASH='<bcrypt-hash>' \
+  --env-file .env \
   -v pactvault-data:/data \
   pactvault
 ```
+
+> **Troubleshooting — Volume-Rechte:** Wenn ein Volume noch von einem älteren
+> Image stammt und beim Speichern 500er-Fehler („… fehlgeschlagen") auftreten,
+> einmalig berechtigen:
+> `docker run --rm -v pactvault-data:/data alpine chown -R 1000:1000 /data`
 
 ## Entwicklung
 
