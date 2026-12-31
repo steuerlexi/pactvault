@@ -75,6 +75,11 @@ Jede Story = eigener Branch `feature/<id>-<slug>`, **Tests zuerst**, QA-Gate vor
 |----|-------|--------|--------------|
 | J-01 | Vertrag direkt editierbar öffnen + Markdown-Editor mit Live-Vorschau | Erledigt | I-02 |
 
+### Phase K — Kommunikation (Nacherweiterung)
+| ID | Titel | Status | Abhängig von |
+|----|-------|--------|--------------|
+| K-01 | E-Mail-Notifier (SMTP) für Fälligkeitserinnerungen | Erledigt | — |
+
 ## Parallelsierung
 - Nach **A-02** können A-03 und A-04 parallel laufen (unterschiedliche Dateien).
 - Nach **B-01** können B-02/B-03/B-04 parallel laufen.
