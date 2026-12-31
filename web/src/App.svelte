@@ -6,6 +6,7 @@
 	import Home from './lib/views/Home.svelte'
 	import Detail from './lib/views/Detail.svelte'
 	import ContractForm from './lib/views/ContractForm.svelte'
+	import Settings from './lib/views/Settings.svelte'
 
 	// auth: null = prüfe, false = Login zeigen, true = App zeigen
 	let authed = $state(null)
@@ -73,10 +74,7 @@
 					<p class="muted">Statistiken folgen in D-01.</p>
 				</div>
 			{:else if $route.path === '/settings'}
-				<div class="placeholder">
-					<h2>Einstellungen</h2>
-					<p class="muted">Einstellungen (i18n, Dark Mode, Kategorien) folgen in C-05 / B-03.</p>
-				</div>
+				<Settings />
 			{:else}
 				<div class="placeholder">
 					<h2>Nicht gefunden</h2>

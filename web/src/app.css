@@ -23,6 +23,27 @@
 	}
 }
 
+/* Manueller Theme-Toggle (überschreibt prefers-color-scheme) */
+:root[data-theme='light'] {
+	--bg: #f5f6f8;
+	--card: #ffffff;
+	--text: #1a1a1a;
+	--muted: #6b7280;
+	--border: #e2e4e8;
+	--accent: #4f6df5;
+	--danger: #dc2626;
+}
+
+:root[data-theme='dark'] {
+	--bg: #14161a;
+	--card: #1e2126;
+	--text: #e8eaed;
+	--muted: #9aa0a6;
+	--border: #2c3036;
+	--accent: #6b83ff;
+	--danger: #ef4444;
+}
+
 * {
 	box-sizing: border-box;
 }

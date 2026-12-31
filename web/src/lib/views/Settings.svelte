@@ -1,0 +1,283 @@
+<script>
+	import { onMount } from 'svelte'
+	import { api } from '../api.js'
+
+	let theme = $state('auto') // 'light' | 'dark' | 'auto'
+	let categories = $state([])
+	let newCategory = $state({ name: '', icon: '', color: '#4f6df5' })
+	let loading = $state(true)
+	let error = $state('')
+	let creating = $state(false)
+
+	onMount(() => {
+		// Theme aus localStorage laden
+		const saved = localStorage.getItem('pactpilot-theme') || 'auto'
+		theme = saved
+		applyTheme(saved)
+
+		// Kategorien laden
+		loadCategories()
+	})
+
+	function applyTheme(t) {
+		const root = document.documentElement
+		root.removeAttribute('data-theme')
+		if (t === 'light' || t === 'dark') {
+			root.setAttribute('data-theme', t)
+		}
+		// 'auto' = keine Attribute, CSS nutzt prefers-color-scheme
+	}
+
+	function setTheme(t) {
+		theme = t
+		localStorage.setItem('pactpilot-theme', t)
+		applyTheme(t)
+	}
+
+	async function loadCategories() {
+		loading = true
+		error = ''
+		try {
+			categories = (await api.listCategories()) || []
+		} catch (err) {
+			error = err.message
+		} finally {
+			loading = false
+		}
+	}
+
+	async function createCategory(e) {
+		e.preventDefault()
+		if (!newCategory.name.trim()) return
+
+		creating = true
+		error = ''
+		try {
+			await api.createCategory({
+				name: newCategory.name.trim(),
+				icon: newCategory.icon.trim() || null,
+				color: newCategory.color,
+			})
+			newCategory = { name: '', icon: '', color: '#4f6df5' }
+			await loadCategories()
+		} catch (err) {
+			error = err.message
+		} finally {
+			creating = false
+		}
+	}
+</script>
+
+<section class="settings">
+	<h2>Einstellungen</h2>
+
+	<div class="section">
+		<h3>Erscheinungsbild</h3>
+		<div class="theme-picker">
+			<button
+				class="theme-btn {theme === 'light' ? 'active' : ''}"
+				onclick={() => setTheme('light')}
+			>
+				☀ Hell
+			</button>
+			<button
+				class="theme-btn {theme === 'dark' ? 'active' : ''}"
+				onclick={() => setTheme('dark')}
+			>
+				🌙 Dunkel
+			</button>
+			<button
+				class="theme-btn {theme === 'auto' ? 'active' : ''}"
+				onclick={() => setTheme('auto')}
+			>
+				⚙ Automatisch
+			</button>
+		</div>
+		<p class="hint">
+			"Automatisch" folgt der System-Einstellung (prefers-color-scheme).
+		</p>
+	</div>
+
+	<div class="section">
+		<h3>Kategorien</h3>
+
+		{#if loading}
+			<p class="muted">Lädt …</p>
+		{:else if error}
+			<p class="error">{error}</p>
+		{:else}
+			<div class="category-list">
+				{#each categories as cat (cat.name)}
+					<div class="category-item">
+						<span class="cat-color" style:background={cat.color}></span>
+						<span class="cat-name">{cat.name}</span>
+						{#if cat.icon}
+							<span class="cat-icon">{cat.icon}</span>
+						{/if}
+					</div>
+				{/each}
+			</div>
+
+			<form onsubmit={createCategory} class="new-category-form">
+				<h4>Neue Kategorie</h4>
+				<div class="row">
+					<input
+						type="text"
+						bind:value={newCategory.name}
+						placeholder="Name *"
+						required
+					/>
+					<input
+						type="text"
+						bind:value={newCategory.icon}
+						placeholder="Icon (optional, z.B. 🎮)"
+						maxlength="4"
+					/>
+					<input
+						type="color"
+						bind:value={newCategory.color}
+						title="Farbe"
+					/>
+				</div>
+				{#if error}
+					<p class="error">{error}</p>
+				{/if}
+				<button type="submit" disabled={creating || !newCategory.name.trim()}>
+					{creating ? 'Anlegen …' : 'Kategorie anlegen'}
+				</button>
+			</form>
+		{/if}
+	</div>
+</section>
+
+<style>
+	.settings {
+		padding: 1rem;
+	}
+	h2 {
+		margin: 0 0 1.5rem;
+	}
+	.section {
+		margin-bottom: 2rem;
+		padding: 1.5rem;
+		border-radius: 12px;
+		background: var(--card);
+		border: 1px solid var(--border);
+	}
+	.section h3 {
+		margin: 0 0 1rem;
+		font-size: 1.1rem;
+	}
+	.theme-picker {
+		display: flex;
+		gap: 0.5rem;
+		flex-wrap: wrap;
+	}
+	.theme-btn {
+		padding: 0.6rem 1.2rem;
+		border-radius: 8px;
+		border: 1px solid var(--border);
+		background: var(--bg);
+		color: var(--text);
+		cursor: pointer;
+		font-size: 0.95rem;
+	}
+	.theme-btn.active {
+		background: var(--accent);
+		color: #fff;
+		border-color: var(--accent);
+	}
+	.hint {
+		margin: 0.75rem 0 0;
+		font-size: 0.85rem;
+		color: var(--muted);
+	}
+	.category-list {
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+		margin-bottom: 1.5rem;
+	}
+	.category-item {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		padding: 0.6rem 0.75rem;
+		border-radius: 8px;
+		background: var(--bg);
+		border: 1px solid var(--border);
+	}
+	.cat-color {
+		width: 1rem;
+		height: 1rem;
+		border-radius: 50%;
+		flex-shrink: 0;
+	}
+	.cat-name {
+		font-weight: 600;
+		flex: 1;
+	}
+	.cat-icon {
+		font-size: 1.2rem;
+	}
+	.badge {
+		font-size: 0.7rem;
+		padding: 0.15rem 0.5rem;
+		border-radius: 999px;
+		background: var(--accent);
+		color: #fff;
+		text-transform: uppercase;
+	}
+	.new-category-form {
+		padding-top: 1rem;
+		border-top: 1px solid var(--border);
+	}
+	.new-category-form h4 {
+		margin: 0 0 0.75rem;
+		font-size: 0.95rem;
+	}
+	.row {
+		display: grid;
+		grid-template-columns: 1fr auto auto;
+		gap: 0.5rem;
+		margin-bottom: 0.75rem;
+	}
+	.row input[type='text'] {
+		padding: 0.5rem 0.65rem;
+		border-radius: 8px;
+		border: 1px solid var(--border);
+		background: var(--bg);
+		color: var(--text);
+		font-size: 0.95rem;
+	}
+	.row input[type='color'] {
+		width: 3rem;
+		height: 2.5rem;
+		padding: 0.25rem;
+		border-radius: 8px;
+		border: 1px solid var(--border);
+		background: var(--bg);
+		cursor: pointer;
+	}
+	.new-category-form button {
+		padding: 0.6rem 1.2rem;
+		border-radius: 8px;
+		border: 1px solid var(--accent);
+		background: var(--accent);
+		color: #fff;
+		cursor: pointer;
+		font-size: 0.95rem;
+	}
+	.new-category-form button:disabled {
+		opacity: 0.6;
+		cursor: default;
+	}
+	.error {
+		color: var(--danger);
+		font-size: 0.9rem;
+		margin: 0.5rem 0;
+	}
+	.muted {
+		color: var(--muted);
+	}
+</style>
