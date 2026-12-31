@@ -2,6 +2,7 @@
   "appId": "com.pactvault.app",
   "appName": "PactVault",
   "webDir": "web/dist",
+  "allowMixedContent": true,
   "server": {
     "androidScheme": "https",
     "cleartext": true

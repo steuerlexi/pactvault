@@ -35,6 +35,28 @@ export function setToken(token) {
 	else localStorage.removeItem(TOKEN_KEY)
 }
 
+// Server-URL für die Android-App (WebView). In der Web-Version bleibt es im
+// Relativ-Modus ("/api"). Gespeichert wird "<base>/api"; ein bereits angehängtes
+// "/api" wird idempotent behandelt (kein "/api/api" beim erneuten Speichern).
+const API_BASE_KEY = 'pactvault-api-base'
+
+/** Aktuelle Server-Basis-URL ohne "/api"-Suffix (leer = Web-Modus). */
+export function getServerUrl() {
+	if (typeof localStorage === 'undefined') return ''
+	return (localStorage.getItem(API_BASE_KEY) || '').replace(/\/api$/, '')
+}
+
+/** Server-URL setzen/leeren. Akzeptiert z. B. "http://192.168.1.10:8080". */
+export function setServerUrl(raw) {
+	if (typeof localStorage === 'undefined') return
+	const url = (raw || '').trim().replace(/\/+$/, '')
+	if (!url) {
+		localStorage.removeItem(API_BASE_KEY)
+		return
+	}
+	localStorage.setItem(API_BASE_KEY, url.replace(/\/api$/, '') + '/api')
+}
+
 /**
  * Führt einen API-Request aus und liefert geparstes JSON (oder null).
  * Wirft bei !res.ok eine Error mit .status und .message.

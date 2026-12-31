@@ -1,6 +1,6 @@
 <script>
 	import { onMount } from 'svelte'
-	import { api, setToken, apiBase } from '../api.js'
+	import { api, setToken, apiBase, getServerUrl, setServerUrl } from '../api.js'
 	import { APP_VERSION } from '../version.js'
 
 	let { onsuccess } = $props()
@@ -9,6 +9,18 @@
 	let error = $state('')
 	let busy = $state(false)
 	let oidcEnabled = $state(false)
+
+	// Erweiterte Optionen: Server-URL für die Android-App (WebView). Ohne
+	// gesetzte URL greift der Relativ-Modus "/api" — der funktioniert nur, wenn
+	// SPA und API auf demselben Origin laufen (Web). In der APK muss die
+	// Server-URL gesetzt werden, sonst "Failed to fetch".
+	let showAdvanced = $state(false)
+	let serverUrl = $state(getServerUrl())
+
+	function saveServerUrl() {
+		setServerUrl(serverUrl)
+		showAdvanced = false
+	}
 
 	onMount(async () => {
 		// Prüfen, ob OIDC konfiguriert ist (Story G-02).
@@ -65,6 +77,30 @@
 
 		{#if error}
 			<p class="error">{error}</p>
+		{/if}
+
+		<button
+			type="button"
+			class="advanced-toggle"
+			onclick={() => (showAdvanced = !showAdvanced)}
+		>
+			{showAdvanced ? '▾ Erweiterte Optionen' : '▸ Erweiterte Optionen'}
+		</button>
+		{#if showAdvanced}
+			<div class="advanced">
+				<label for="server-url">Server-URL <span class="muted">(nur Android-App)</span></label>
+				<input
+					id="server-url"
+					type="text"
+					bind:value={serverUrl}
+					placeholder="http://192.168.1.10:8080"
+					autocomplete="off"
+				/>
+				<p class="hint">
+					Adresse des PactVault-Servers. In der Web-Version leer lassen.
+				</p>
+				<button type="button" class="apply-btn" onclick={saveServerUrl}>Übernehmen</button>
+			</div>
 		{/if}
 
 		<p class="version-foot">v{APP_VERSION}</p>
@@ -157,5 +193,50 @@
 	}
 	.oidc-btn:hover {
 		background: var(--hover, rgba(0, 0, 0, 0.04));
+	}
+	.advanced-toggle {
+		margin-top: 1rem;
+		padding: 0.25rem 0;
+		border: none;
+		background: transparent;
+		color: var(--muted);
+		font-size: 0.8rem;
+		cursor: pointer;
+		text-align: left;
+	}
+	.advanced {
+		margin-top: 0.5rem;
+		padding: 0.75rem;
+		border-radius: 8px;
+		border: 1px dashed var(--border);
+		display: flex;
+		flex-direction: column;
+		gap: 0.4rem;
+	}
+	.advanced label {
+		font-size: 0.85rem;
+	}
+	.advanced input {
+		padding: 0.5rem 0.6rem;
+		border-radius: 8px;
+		border: 1px solid var(--border);
+		background: var(--bg);
+		color: var(--text);
+		font-size: 0.95rem;
+	}
+	.hint {
+		margin: 0;
+		font-size: 0.75rem;
+		color: var(--muted);
+	}
+	.apply-btn {
+		margin-top: 0.25rem;
+		padding: 0.4rem;
+		border-radius: 8px;
+		border: 1px solid var(--accent);
+		background: transparent;
+		color: var(--accent);
+		font-size: 0.9rem;
+		cursor: pointer;
 	}
 </style>
