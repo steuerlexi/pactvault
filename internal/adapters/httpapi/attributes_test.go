@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"encoding/json"
 	"net/http"
 	"testing"
 
@@ -87,10 +88,31 @@ func TestContractDuplicates(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("erwartet 200, bekam %d: %s", rec.Code, rec.Body.String())
 	}
+	bodyBytes := rec.Body.Bytes()
+	// Wire-Format absichern: Keys müssen kleingeschrieben sein (attribute/contracts),
+	// damit das Frontend (m.attribute / m.contracts) funktioniert.
+	var raw struct {
+		Matches []map[string]any `json:"matches"`
+	}
+	if err := json.Unmarshal(bodyBytes, &raw); err != nil {
+		t.Fatalf("decode raw: %v", err)
+	}
+	if len(raw.Matches) != 1 {
+		t.Fatalf("erwartet 1 match, bekam %d", len(raw.Matches))
+	}
+	if _, ok := raw.Matches[0]["attribute"]; !ok {
+		t.Errorf("wire-key 'attribute' fehlt (Großschreibung?), keys: %v", raw.Matches[0])
+	}
+	if _, ok := raw.Matches[0]["contracts"]; !ok {
+		t.Errorf("wire-key 'contracts' fehlt (Großschreibung?), keys: %v", raw.Matches[0])
+	}
+
 	var out struct {
 		Matches []core.AttributeMatch `json:"matches"`
 	}
-	mustDecode(t, rec, &out)
+	if err := json.Unmarshal(bodyBytes, &out); err != nil {
+		t.Fatalf("decode out: %v", err)
+	}
 	if len(out.Matches) != 1 {
 		t.Fatalf("erwartet 1 match, bekam %d: %+v", len(out.Matches), out.Matches)
 	}

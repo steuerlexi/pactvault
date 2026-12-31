@@ -19,12 +19,25 @@
 		url: '',
 		details: '',
 		status: 'active',
+		attributes: [],
 	})
 
 	let categories = $state([])
 	let loading = $state(false)
 	let error = $state('')
 	let submitting = $state(false)
+
+	// Attribut-Editor (Story I-02): bekannte Schlüssel aus allen Verträgen
+	// als Auto-Vorschlag (datalist).
+	let knownAttrKeys = $state([])
+
+	function addAttr() {
+		form.attributes.push({ key: '', type: 'text', value: '' })
+	}
+
+	function removeAttr(i) {
+		form.attributes.splice(i, 1)
+	}
 
 	// Iconify-Integration (Story H-01): Picker + Auto-Vorschläge vom Anbieter.
 	let showLogoPicker = $state(false)
@@ -55,6 +68,15 @@
 		loading = true
 		try {
 			categories = (await api.listCategories()) || []
+			// Bekannte Attribut-Schlüssel für Auto-Vervollständigung sammeln.
+			const all = (await api.listContracts()) || []
+			const keys = new Set()
+			for (const c of all) {
+				for (const a of c.attributes || []) {
+					if (a.key) keys.add(a.key)
+				}
+			}
+			knownAttrKeys = [...keys].sort((a, b) => a.localeCompare(b))
 			if (id) {
 				const c = await api.getContract(id)
 				form = {
@@ -68,6 +90,7 @@
 					url: c.url || '',
 					details: c.details || '',
 					status: c.status || 'active',
+					attributes: (c.attributes || []).map((a) => ({ ...a })),
 				}
 			}
 		} catch (err) {
@@ -86,6 +109,11 @@
 				...form,
 				cost: parseFloat(form.cost) || 0,
 				next_payment: form.next_payment || null,
+				// Unvollständig angelegte, leere Zeilen verwerfen; halb ausgefüllte
+				// Zeilen gehen raus und werden vom Backend validiert (hilfreiche Fehler).
+				attributes: form.attributes.filter(
+					(a) => a.key.trim() !== '' || a.value.trim() !== ''
+				),
 			}
 			if (id) {
 				await api.updateContract(id, payload)
@@ -226,6 +254,53 @@
 					</div>
 				</div>
 			{/if}
+
+			<div class="attrs-field">
+				<span class="attrs-title">Attribute</span>
+				{#if form.attributes.length === 0}
+					<p class="muted small attrs-hint">
+						Freie Felder für Zusatzinfos — z. B. Versicherungsschutz, Garantie bis,
+						Kündigungsdatum. So lässt sich z. B. doppelten Versicherungsschutz erkennen.
+					</p>
+				{/if}
+				{#each form.attributes as a, i}
+					<div class="attr-row">
+						<select bind:value={a.type} title="Typ" onchange={() => (a.value = '')}>
+							<option value="text">Text</option>
+							<option value="number">Zahl</option>
+							<option value="date">Datum</option>
+						</select>
+						<input
+							type="text"
+							bind:value={a.key}
+							list="attr-key-suggestions"
+							placeholder="Schlüssel"
+							maxlength="40"
+						/>
+						{#if a.type === 'date'}
+							<input type="date" bind:value={a.value} />
+						{:else if a.type === 'number'}
+							<input type="text" inputmode="decimal" bind:value={a.value} placeholder="Wert" />
+						{:else}
+							<input type="text" bind:value={a.value} placeholder="Wert" maxlength="200" />
+						{/if}
+						<button
+							type="button"
+							class="attr-remove"
+							onclick={() => removeAttr(i)}
+							title="Attribut entfernen"
+						>
+							×
+						</button>
+					</div>
+				{/each}
+				<datalist id="attr-key-suggestions">
+					{#each knownAttrKeys as k (k)}
+						<option value={k} />
+					{/each}
+				</datalist>
+				<button type="button" class="attr-add" onclick={addAttr}>+ Attribut hinzufügen</button>
+			</div>
 
 			<label>
 				Website-URL
@@ -393,5 +468,53 @@
 	}
 	.small {
 		font-size: 0.8rem;
+	}
+	.attrs-field {
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+	}
+	.attrs-title {
+		font-size: 0.9rem;
+		color: var(--muted);
+	}
+	.attrs-hint {
+		margin: 0;
+	}
+	.attr-row {
+		display: grid;
+		grid-template-columns: 6.5rem 1fr 1fr auto;
+		gap: 0.5rem;
+		align-items: center;
+	}
+	.attr-row select,
+	.attr-row input {
+		padding: 0.5rem 0.65rem;
+		border-radius: 8px;
+		border: 1px solid var(--border);
+		background: var(--card);
+		color: var(--text);
+		font-size: 0.95rem;
+		font-family: inherit;
+		width: 100%;
+	}
+	.attr-remove {
+		border: none;
+		background: transparent;
+		color: var(--danger);
+		font-size: 1.3rem;
+		line-height: 1;
+		cursor: pointer;
+		padding: 0.25rem 0.5rem;
+	}
+	.attr-add {
+		align-self: flex-start;
+		padding: 0.4rem 0.8rem;
+		border-radius: 8px;
+		border: 1px dashed var(--border);
+		background: transparent;
+		color: var(--accent);
+		cursor: pointer;
+		font-size: 0.9rem;
 	}
 </style>

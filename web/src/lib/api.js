@@ -83,6 +83,7 @@ export const api = {
 	createContract: (c) => request('POST', '/contracts', c),
 	updateContract: (id, c) => request('PUT', `/contracts/${id}`, c),
 	deleteContract: (id) => request('DELETE', `/contracts/${id}`),
+	contractDuplicates: (id) => request('GET', `/contracts/${id}/duplicates`),
 
 	// ---- Kategorien ----
 	listCategories: () => request('GET', '/categories'),
