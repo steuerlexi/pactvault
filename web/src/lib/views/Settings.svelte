@@ -223,17 +223,37 @@
 						required
 					/>
 					<input
-						type="text"
-						bind:value={newCategory.icon}
-						placeholder="Icon (optional, z.B. 🎮)"
-						maxlength="4"
-					/>
-					<input
 						type="color"
 						bind:value={newCategory.color}
 						title="Farbe"
 					/>
 				</div>
+				<div class="icon-field">
+					<input
+						type="text"
+						bind:value={newCategory.icon}
+						placeholder="Icon (optional, z.B. 🎮 oder mdi:gamepad)"
+					/>
+					{#if newCategory.icon}
+						<span class="icon-preview"><Icon name={newCategory.icon} size={22} /></span>
+					{/if}
+					<button
+						type="button"
+						class="picker-toggle"
+						onclick={() => (showIconPicker = !showIconPicker)}
+					>
+						{showIconPicker ? 'Picker aus' : 'Icon suchen …'}
+					</button>
+				</div>
+				{#if showIconPicker}
+					<IconPicker
+						value={newCategory.icon}
+						onselect={(name) => {
+							newCategory.icon = name
+							if (name) showIconPicker = false
+						}}
+					/>
+				{/if}
 				{#if error}
 					<p class="error">{error}</p>
 				{/if}
@@ -441,6 +461,36 @@
 		border: 1px solid var(--border);
 		background: var(--bg);
 		cursor: pointer;
+	}
+	.icon-field {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		margin-bottom: 0.75rem;
+	}
+	.icon-field input[type='text'] {
+		flex: 1;
+		padding: 0.5rem 0.65rem;
+		border-radius: 8px;
+		border: 1px solid var(--border);
+		background: var(--bg);
+		color: var(--text);
+		font-size: 0.95rem;
+	}
+	.icon-preview {
+		display: flex;
+		align-items: center;
+		flex-shrink: 0;
+	}
+	.new-category-form button.picker-toggle {
+		flex-shrink: 0;
+		padding: 0.5rem 0.75rem;
+		border-radius: 8px;
+		border: 1px solid var(--border);
+		background: var(--bg);
+		color: var(--accent);
+		cursor: pointer;
+		font-size: 0.9rem;
 	}
 	.new-category-form button {
 		padding: 0.6rem 1.2rem;

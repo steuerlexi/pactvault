@@ -2,6 +2,9 @@
 	import { onMount } from 'svelte'
 	import { api } from '../api.js'
 	import { navigate } from '../router.js'
+	import Icon from '../components/Icon.svelte'
+	import IconPicker from '../components/IconPicker.svelte'
+	import { searchIcons, isIconName } from '../icons.js'
 
 	let { id } = $props() // null = neu, otherwise = edit
 
@@ -22,6 +25,31 @@
 	let loading = $state(false)
 	let error = $state('')
 	let submitting = $state(false)
+
+	// Iconify-Integration (Story H-01): Picker + Auto-Vorschläge vom Anbieter.
+	let showLogoPicker = $state(false)
+	let suggestions = $state([])
+	let suggestTimer = null
+
+	// Debounced Suche: wenn der Nutzer den Anbieter tippt, schlagen wir
+	// passende Icons vor (nur wenn kein Icon-Name gesetzt ist).
+	function onProviderInput() {
+		clearTimeout(suggestTimer)
+		const p = form.provider.trim()
+		if (!p || isIconName(form.logo)) {
+			suggestions = []
+			return
+		}
+		suggestTimer = setTimeout(async () => {
+			suggestions = await searchIcons(p, 6)
+		}, 400)
+	}
+
+	function pickSuggestion(name) {
+		form.logo = name
+		suggestions = []
+		showLogoPicker = false
+	}
 
 	onMount(async () => {
 		loading = true
@@ -107,7 +135,12 @@
 
 			<label>
 				Anbieter
-				<input type="text" bind:value={form.provider} placeholder="z.B. Netflix Inc" />
+				<input
+					type="text"
+					bind:value={form.provider}
+					oninput={onProviderInput}
+					placeholder="z.B. Netflix Inc"
+				/>
 			</label>
 
 			<div class="row">
@@ -150,10 +183,49 @@
 				</label>
 			</div>
 
-			<label>
-				Logo-URL
-				<input type="url" bind:value={form.logo} placeholder="https://…" />
-			</label>
+			<div class="logo-field">
+				<label class="logo-url">
+					Logo (URL oder Iconify-Name, z.B. mdi:netflix)
+					<input type="text" bind:value={form.logo} placeholder="https://… oder mdi:netflix" />
+				</label>
+				{#if form.logo}
+					<span class="logo-preview" title={form.logo}><Icon name={form.logo} size={36} /></span>
+				{/if}
+				<button
+					type="button"
+					class="picker-toggle"
+					onclick={() => (showLogoPicker = !showLogoPicker)}
+				>
+					{showLogoPicker ? 'Picker aus' : 'Icon suchen …'}
+				</button>
+			</div>
+			{#if showLogoPicker}
+				<IconPicker
+					value={form.logo}
+					onselect={(name) => {
+						form.logo = name
+						if (name) showLogoPicker = false
+					}}
+				/>
+			{/if}
+			{#if suggestions.length > 0}
+				<div class="suggest-row">
+					<span class="muted small">Vorschläge für „{form.provider}“:</span>
+					<div class="suggest-chips">
+						{#each suggestions as name (name)}
+							<button
+								type="button"
+								class="suggest-chip"
+								onclick={() => pickSuggestion(name)}
+								title={name}
+							>
+								<Icon name={name} size={18} />
+								<code>{name}</code>
+							</button>
+						{/each}
+					</div>
+				</div>
+			{/if}
 
 			<label>
 				Website-URL
@@ -261,5 +333,65 @@
 	.center {
 		text-align: center;
 		padding: 2rem 0;
+	}
+	.logo-field {
+		display: flex;
+		align-items: flex-end;
+		gap: 0.5rem;
+	}
+	.logo-url {
+		flex: 1;
+	}
+	.logo-preview {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		border-radius: 10px;
+		border: 1px solid var(--border);
+		background: var(--bg);
+		flex-shrink: 0;
+	}
+	.picker-toggle {
+		padding: 0.5rem 0.75rem;
+		border-radius: 8px;
+		border: 1px solid var(--border);
+		background: var(--card);
+		color: var(--accent);
+		cursor: pointer;
+		font-size: 0.9rem;
+		flex-shrink: 0;
+	}
+	.suggest-row {
+		display: flex;
+		flex-direction: column;
+		gap: 0.4rem;
+	}
+	.suggest-chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+	}
+	.suggest-chip {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+		padding: 0.3rem 0.6rem;
+		border-radius: 999px;
+		border: 1px solid var(--border);
+		background: var(--card);
+		color: var(--text);
+		cursor: pointer;
+		font-size: 0.85rem;
+	}
+	.suggest-chip:hover {
+		border-color: var(--accent);
+	}
+	.suggest-chip code {
+		font-size: 0.8rem;
+	}
+	.small {
+		font-size: 0.8rem;
 	}
 </style>

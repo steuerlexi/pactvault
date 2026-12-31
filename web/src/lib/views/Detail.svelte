@@ -4,6 +4,8 @@
 	import { api } from '../api.js'
 	import { navigate } from '../router.js'
 	import { formatCost, cycleLabel, formatDate, statusLabel, monthlyCost, initial } from '../format.js'
+	import Icon from '../components/Icon.svelte'
+	import { isIconName } from '../icons.js'
 
 	let { id } = $props()
 
@@ -51,7 +53,11 @@
 		<div class="hero">
 			<span class="avatar big">
 				{#if contract.logo}
-					<img src={contract.logo} alt="" onerror={(e) => (e.currentTarget.style.display = 'none')} />
+					{#if isIconName(contract.logo)}
+						<Icon name={contract.logo} size={44} />
+					{:else}
+						<img src={contract.logo} alt="" onerror={(e) => (e.currentTarget.style.display = 'none')} />
+					{/if}
 				{:else}
 					<span class="initial">{initial(contract.name)}</span>
 				{/if}
