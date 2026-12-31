@@ -429,3 +429,42 @@ COLUMN` (REQ-098). Repo serialisiert/deserialisiert JSON in Create/Update/Scan.
 
 `FakeContractRepo` unverändert (Struktur-Throughput). Core-Tests pur ohne IO;
 SQLite-Tests auf `t.TempDir` (wie bestehend); httpapi-Tests wie bestehend.
+
+## 17. APK-Update-Download (Phase F-04, REQ-099…REQ-100)
+
+Erweiterung des Update-Checks (F-03, Story F-01…F-03): statt nur die
+Release-**Seite** zu öffnen, kann die App jetzt direkt das **APK** aus dem
+neuesten GitHub-Release herunter laden.
+
+### Asset-Erkennung (pure)
+
+`web/src/lib/update.js` → `pickApkAsset(assets)`: filtert die GitHub-Asset-Liste
+auf Einträge mit `name`-Endung `.apk` (case-insensitiv) und
+`browser_download_url`; bei mehreren wird ein Name mit „PactVault" bevorzugt,
+sonst das erste. Liefert `{ name, url }` oder `null`.
+
+### Datenfluss
+
+`fetchLatestRelease()` liest `data.assets` und hängt `apkName`/`apkUrl` an das
+Ergebnis; `buildResult()` reicht sie durch. `checkForUpdate()` (Cache +
+`hasUpdate`) bleibt unverändert.
+
+### Öffnen
+
+`openExternal(url)` (vorher `openRelease`): Android → `@capacitor/browser`
+(System-Browser lädt das APK herunter), Web → neuer Tab. `openRelease` bleibt
+als Kompatibilitäts-Alias bestehen.
+
+### UI
+
+- **Banner (`App.svelte`):** bei `apkUrl` zusätzlich „📥 APK laden" (→ `apkUrl`)
+  + „Release-Notes" (→ Release-Seite); sonst wie bisher „Herunterladen".
+- **Einstellungen (`Settings.svelte`):** im „verfügbar"-Zustand „📥 APK
+  herunterladen" (→ `apkUrl`) + „Release-Notes".
+
+### Tests
+
+`web/src/lib/update.test.js` (Node-Built-in-Runner, `npm test`): `pickApkAsset`
+(Auswahl/Präferenz/Fallback/keine-URL), `fetchLatestRelease` (Asset-Extraktion
++ Fehler→null, `fetch` gestubbt), `compareVersions` (Regression). Keine neuen
+Deps, kein externer Netzwerkservice.

@@ -38,6 +38,30 @@ export function compareVersions(a, b) {
 	return 0
 }
 
+/**
+ * Sucht das APK-Asset in einer GitHub-Release-Asset-Liste.
+ * Liefert { name, url } oder null. Matches sind Dateien mit Endung .apk
+ * (case-insensitiv) mit Download-URL; bei mehreren wird einen Name mit
+ * „PactVault" bevorzugt.
+ * @param {Array<{name?:string, browser_download_url?:string}>} assets
+ * @returns {{name:string, url:string}|null}
+ */
+export function pickApkAsset(assets) {
+	if (!Array.isArray(assets)) return null
+	const apks = assets.filter(
+		(a) =>
+			a &&
+			typeof a.name === 'string' &&
+			a.name.toLowerCase().endsWith('.apk') &&
+			typeof a.browser_download_url === 'string' &&
+			a.browser_download_url
+	)
+	if (apks.length === 0) return null
+	const preferred = apks.find((a) => a.name.includes('PactVault'))
+	const chosen = preferred || apks[0]
+	return { name: chosen.name, url: chosen.browser_download_url }
+}
+
 /** Fragt das Latest Release ab. Liefert bei jedem Fehler null (wirft nie). */
 export async function fetchLatestRelease() {
 	try {
@@ -47,10 +71,13 @@ export async function fetchLatestRelease() {
 		if (!res.ok) return null
 		const data = await res.json()
 		if (!data || !data.tag_name || !data.html_url) return null
+		const apk = pickApkAsset(data.assets)
 		return {
 			version: String(data.tag_name).replace(/^v/i, ''),
 			url: data.html_url,
 			publishedAt: data.published_at || '',
+			apkName: apk ? apk.name : null,
+			apkUrl: apk ? apk.url : null,
 		}
 	} catch {
 		return null // offline, DNS, Rate-Limit … — App darf nie brechen
@@ -82,6 +109,8 @@ function buildResult(release) {
 		latest: release.version,
 		url: release.url,
 		publishedAt: release.publishedAt,
+		apkName: release.apkName || null,
+		apkUrl: release.apkUrl || null,
 		dismissed: lsGet(DISMISS_KEY) === release.version,
 	}
 }
@@ -123,10 +152,11 @@ export function dismissUpdate(version) {
 }
 
 /**
- * Öffnet die Release-Seite.
- * Native (Android): Browser-Plugin (System-Browser). Web: neuer Tab.
+ * Öffnet eine externe URL im System-Browser bzw. neuem Tab.
+ * Native (Android): Browser-Plugin (System-Browser) — lädt dort z. B. das APK
+ * herunter. Web: neuer Tab.
  */
-export async function openRelease(url) {
+export async function openExternal(url) {
 	if (
 		typeof window !== 'undefined' &&
 		window.Capacitor &&
@@ -138,4 +168,9 @@ export async function openRelease(url) {
 		return
 	}
 	window.open(url, '_blank', 'noopener')
+}
+
+/** Öffnet die GitHub-Release-Seite (Kompatibilitäts-Alias für openExternal). */
+export async function openRelease(url) {
+	return openExternal(url)
 }

@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte'
 	import { route, navigate } from './lib/router.js'
 	import { api, setToken } from './lib/api.js'
-	import { checkForUpdate, dismissUpdate, openRelease } from './lib/update.js'
+	import { checkForUpdate, dismissUpdate, openExternal } from './lib/update.js'
 	import { APP_VERSION } from './lib/version.js'
 	import Login from './lib/views/Login.svelte'
 	import Home from './lib/views/Home.svelte'
@@ -85,8 +85,13 @@
 					🎉 PactVault v{updateInfo.latest} ist verfügbar
 					<span class="update-current">(du hast v{APP_VERSION})</span>
 				</span>
-				<button class="update-open" onclick={() => openRelease(updateInfo.url)}>
-					Herunterladen
+				{#if updateInfo.apkUrl}
+					<button class="update-open" onclick={() => openExternal(updateInfo.apkUrl)}>
+						📥 APK laden
+					</button>
+				{/if}
+				<button class="update-open" onclick={() => openExternal(updateInfo.url)}>
+					{updateInfo.apkUrl ? 'Release-Notes' : 'Herunterladen'}
 				</button>
 				<button
 					class="update-later"
