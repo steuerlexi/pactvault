@@ -16,7 +16,10 @@ import (
 	"github.com/steuerlexi/pactpilot/internal/adapters/clock"
 	"github.com/steuerlexi/pactpilot/internal/adapters/config"
 	"github.com/steuerlexi/pactpilot/internal/adapters/httpapi"
+	"github.com/steuerlexi/pactpilot/internal/adapters/notify"
+	"github.com/steuerlexi/pactpilot/internal/adapters/reminder"
 	"github.com/steuerlexi/pactpilot/internal/adapters/sqlite"
+	"github.com/steuerlexi/pactpilot/internal/core"
 	"github.com/steuerlexi/pactpilot/web"
 )
 
@@ -43,10 +46,26 @@ func main() {
 	if err != nil {
 		log.Fatalf("auth: %v", err)
 	}
+
+	// Repositories für später (auch für Scheduler)
+	contractRepo := sqlite.NewContractRepo(db)
+	categoryRepo := sqlite.NewCategoryRepo(db)
+
+	// Notifier initialisieren (optional, nur wenn Config gesetzt)
+	var notifiers []core.Notifier
+	if cfg.NotifyWebhookURL != "" {
+		notifiers = append(notifiers, notify.NewWebhookNotifier(cfg.NotifyWebhookURL))
+		log.Println("reminder: webhook notifier enabled")
+	}
+	if cfg.NotifyTelegramToken != "" && cfg.NotifyTelegramChatID != "" {
+		notifiers = append(notifiers, notify.NewTelegramNotifier(cfg.NotifyTelegramToken, cfg.NotifyTelegramChatID))
+		log.Println("reminder: telegram notifier enabled")
+	}
+
 	srv := httpapi.New(cfg, sessions, clock.SystemClock{}, verifier).
 		WithDeps(httpapi.Deps{
-			Contracts:  sqlite.NewContractRepo(db),
-			Categories: sqlite.NewCategoryRepo(db),
+			Contracts:  contractRepo,
+			Categories: categoryRepo,
 		}).
 		WithStatic(web.FS())
 
@@ -61,6 +80,16 @@ func main() {
 	// Graceful-Shutdown auf SIGINT/SIGTERM.
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+
+	// Reminder-Scheduler starten (falls Notifier konfiguriert)
+	if len(notifiers) > 0 {
+		sysClock := clock.SystemClock{}
+		scheduler := reminder.NewScheduler(contractRepo, notifiers, sysClock, cfg.ReminderDays)
+		scheduler.Start(ctx)
+		log.Printf("reminder: scheduler started (days=%d, interval=1h)", cfg.ReminderDays)
+	} else {
+		log.Println("reminder: no notifiers configured, scheduler disabled")
+	}
 
 	go func() {
 		log.Printf("pactpilot listening on :%s", cfg.Port)
