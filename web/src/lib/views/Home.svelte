@@ -1,60 +1,103 @@
 <script>
+	import { onMount } from 'svelte'
 	import { api } from '../api.js'
-	import { navigate } from '../router.js'
+	import ContractTile from './ContractTile.svelte'
 
 	let contracts = $state([])
+	let categories = $state([])
 	let loading = $state(true)
 	let error = $state('')
 
-	$effect(() => {
-		load()
-	})
+	// Filter-Zustand
+	let category = $state('')
+	let status = $state('')
+	let q = $state('') // Eingabefeld (sofort)
+	let debouncedQ = $state('') // entprellt → wird zum Laden genutzt
+
+	let searchTimer = null
+	function onSearchInput() {
+		clearTimeout(searchTimer)
+		searchTimer = setTimeout(() => {
+			debouncedQ = q
+		}, 250)
+	}
+
+	const categoryColor = $derived(
+		Object.fromEntries(categories.map((c) => [c.name, c.color]))
+	)
 
 	async function load() {
 		loading = true
 		error = ''
 		try {
-			contracts = (await api.listContracts()) || []
+			contracts = (await api.listContracts({ category, status, q: debouncedQ })) || []
 		} catch (err) {
 			error = err.message
+			contracts = []
 		} finally {
 			loading = false
 		}
 	}
 
-	function fmt(cost) {
-		return new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(cost)
-	}
+	onMount(async () => {
+		try {
+			categories = (await api.listCategories()) || []
+		} catch {
+			/* Kategorien sind optional für Filter */
+		}
+	})
+
+	// Lädt (neu), wenn sich ein Filter ändert (und beim ersten Render).
+	$effect(() => {
+		void category
+		void status
+		void debouncedQ
+		load()
+	})
 </script>
 
 <section class="home">
 	<header class="head">
 		<h2>Verträge</h2>
-		<button onclick={load} title="Neu laden">⟳</button>
+		<span class="count muted">{contracts.length}</span>
 	</header>
 
-	{#if loading}
-		<p class="muted">Lädt …</p>
-	{:else if error}
-		<p class="error">{error}</p>
-	{:else if contracts.length === 0}
-		<p class="muted">Noch keine Verträge. Das Anlegen/Bearbeiten folgt in C-04.</p>
-	{:else}
-		<ul class="list">
-			{#each contracts as c (c.id)}
-				<li>
-					<button class="row" onclick={() => navigate('/contract/' + c.id)}>
-						<span class="name">{c.name}</span>
-						<span class="cat">{c.category}</span>
-						<span class="cost">{fmt(c.cost)}</span>
-						<span class="status {c.status}">{c.status}</span>
-					</button>
-				</li>
+	<div class="filters">
+		<input
+			class="search"
+			type="search"
+			placeholder="Suche nach Name oder Anbieter …"
+			bind:value={q}
+			oninput={onSearchInput}
+		/>
+		<select bind:value={category}>
+			<option value="">Alle Kategorien</option>
+			{#each categories as c (c.name)}
+				<option value={c.name}>{c.name}</option>
 			{/each}
-		</ul>
-		<p class="muted hint">
-			{contracts.length} Vertrag/Verträge — Grid, Filter &amp; Suche folgen in C-02.
+		</select>
+		<select bind:value={status}>
+			<option value="">Alle Status</option>
+			<option value="active">aktiv</option>
+			<option value="cancelled">gekündigt</option>
+			<option value="pending">ausstehend</option>
+		</select>
+	</div>
+
+	{#if loading}
+		<p class="muted center">Lädt …</p>
+	{:else if error}
+		<p class="error center">{error}</p>
+	{:else if contracts.length === 0}
+		<p class="muted center">
+			{q || category || status ? 'Keine Treffer.' : 'Noch keine Verträge — Anlegen folgt in C-04.'}
 		</p>
+	{:else}
+		<div class="grid">
+			{#each contracts as c (c.id)}
+				<ContractTile {c} categoryColor={categoryColor[c.category]} />
+			{/each}
+		</div>
 	{/if}
 </section>
 
@@ -64,75 +107,47 @@
 	}
 	.head {
 		display: flex;
-		align-items: center;
-		justify-content: space-between;
-	}
-	.head button {
-		border: none;
-		background: transparent;
-		font-size: 1.2rem;
-		cursor: pointer;
-		color: var(--muted);
-	}
-	.list {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		display: flex;
-		flex-direction: column;
+		align-items: baseline;
 		gap: 0.5rem;
 	}
-	.row {
-		width: 100%;
-		display: grid;
-		grid-template-columns: 1fr auto auto auto;
-		gap: 0.75rem;
-		align-items: center;
-		padding: 0.75rem 1rem;
-		border-radius: 10px;
+	.head h2 {
+		margin: 0;
+	}
+	.count {
+		font-size: 0.9rem;
+	}
+	.filters {
+		display: flex;
+		gap: 0.5rem;
+		margin: 0.75rem 0 1rem;
+		flex-wrap: wrap;
+	}
+	.search {
+		flex: 1;
+		min-width: 12rem;
+	}
+	.search,
+	select {
+		padding: 0.5rem 0.65rem;
+		border-radius: 8px;
 		border: 1px solid var(--border);
 		background: var(--card);
-		cursor: pointer;
-		text-align: left;
-		font-size: 1rem;
 		color: var(--text);
+		font-size: 0.95rem;
 	}
-	.name {
-		font-weight: 600;
+	.grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+		gap: 0.75rem;
 	}
-	.cat {
-		color: var(--muted);
-		font-size: 0.85rem;
-	}
-	.cost {
-		font-variant-numeric: tabular-nums;
-	}
-	.status {
-		font-size: 0.75rem;
-		padding: 0.15rem 0.5rem;
-		border-radius: 999px;
-		text-transform: uppercase;
-	}
-	.status.active {
-		background: rgba(76, 175, 80, 0.15);
-		color: #4caf50;
-	}
-	.status.cancelled {
-		background: rgba(244, 67, 54, 0.15);
-		color: #f44336;
-	}
-	.status.pending {
-		background: rgba(255, 152, 0, 0.15);
-		color: #ff9800;
+	.center {
+		text-align: center;
+		padding: 2rem 0;
 	}
 	.muted {
 		color: var(--muted);
 	}
 	.error {
 		color: var(--danger);
-	}
-	.hint {
-		margin-top: 1rem;
-		font-size: 0.85rem;
 	}
 </style>
