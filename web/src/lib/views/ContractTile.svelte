@@ -1,6 +1,8 @@
 <script>
 	import { navigate } from '../router.js'
 	import { formatCost, cycleLabel, formatDate, statusLabel, initial } from '../format.js'
+	import Icon from '../components/Icon.svelte'
+	import { isIconName } from '../icons.js'
 
 	let { contract, categoryColor } = $props()
 
@@ -12,7 +14,11 @@
 <button class="tile" onclick={open}>
 	<span class="avatar">
 		{#if contract.logo}
-			<img src={contract.logo} alt="" onerror={(e) => (e.currentTarget.style.display = 'none')} />
+			{#if isIconName(contract.logo)}
+				<Icon name={contract.logo} size={34} />
+			{:else}
+				<img src={contract.logo} alt="" onerror={(e) => (e.currentTarget.style.display = 'none')} />
+			{/if}
 		{:else}
 			<span class="initial">{initial(contract.name)}</span>
 		{/if}
