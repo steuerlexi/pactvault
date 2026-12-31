@@ -26,13 +26,13 @@ func NewWebhookNotifier(url string) *WebhookNotifier {
 
 // webhookPayload ist das JSON, das per POST gesendet wird.
 type webhookPayload struct {
-	ContractID int64  `json:"contract_id"`
-	Name       string `json:"name"`
-	Category   string `json:"category"`
+	ContractID int64   `json:"contract_id"`
+	Name       string  `json:"name"`
+	Category   string  `json:"category"`
 	Cost       float64 `json:"cost"`
-	Cycle      string `json:"cycle"`
-	DueDate    string `json:"due_date"`
-	Message    string `json:"message"`
+	Cycle      string  `json:"cycle"`
+	DueDate    string  `json:"due_date"`
+	Message    string  `json:"message"`
 }
 
 // Notify sendet die Erinnerung per Webhook.

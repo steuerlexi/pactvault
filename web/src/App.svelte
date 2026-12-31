@@ -1,7 +1,7 @@
 <script>
 	import { onMount } from 'svelte'
 	import { route, navigate } from './lib/router.js'
-	import { api } from './lib/api.js'
+	import { api, setToken } from './lib/api.js'
 	import Login from './lib/views/Login.svelte'
 	import Home from './lib/views/Home.svelte'
 	import Detail from './lib/views/Detail.svelte'
@@ -27,6 +27,7 @@
 		} catch {
 			/* ignorieren — trotzdem UI zurücksetzen */
 		}
+		setToken('')
 		authed = false
 		navigate('/')
 	}

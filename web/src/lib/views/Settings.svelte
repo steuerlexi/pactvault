@@ -11,12 +11,16 @@
 	let importFile = $state(null)
 	let importing = $state(false)
 	let importResult = $state(null)
+	let serverUrl = $state('')
 
 	onMount(() => {
 		// Theme aus localStorage laden
 		const saved = localStorage.getItem('pactpilot-theme') || 'auto'
 		theme = saved
 		applyTheme(saved)
+
+		// Server-URL (für Android-App) laden
+		serverUrl = localStorage.getItem('pactpilot-api-base') || ''
 
 		// Kategorien laden
 		loadCategories()
@@ -76,6 +80,16 @@
 
 	function exportJSON() {
 		window.location.href = '/api/contracts/export.json'
+	}
+
+	function saveServerUrl() {
+		const url = serverUrl.trim()
+		if (url) {
+			localStorage.setItem('pactpilot-api-base', url.replace(/\/$/, '') + '/api')
+		} else {
+			localStorage.removeItem('pactpilot-api-base')
+		}
+		error = ''
 	}
 
 	async function handleImport(e) {
@@ -206,6 +220,25 @@
 				</button>
 			</form>
 		{/if}
+	</div>
+
+	<div class="section">
+		<h3>Server</h3>
+		<p class="hint">
+			Nur für die Android-App: URL des PactPilot-Servers (z.B.
+			<code>http://192.168.1.10:8080</code>). In der Web-Version leer lassen.
+		</p>
+		<div class="server-row">
+			<input
+				type="text"
+				bind:value={serverUrl}
+				placeholder="http://192.168.1.10:8080"
+			/>
+			<button onclick={saveServerUrl}>Speichern</button>
+		</div>
+		<p class="muted small">
+			Aktuell: {localStorage.getItem('pactpilot-api-base') || 'lokal (Web-Modus)'}
+		</p>
 	</div>
 
 	<div class="section">
@@ -414,5 +447,32 @@
 		color: #4caf50;
 		font-size: 0.9rem;
 		margin: 0.5rem 0;
+	}
+	.server-row {
+		display: flex;
+		gap: 0.5rem;
+		margin: 0.75rem 0 0.5rem;
+	}
+	.server-row input {
+		flex: 1;
+		padding: 0.5rem 0.65rem;
+		border-radius: 8px;
+		border: 1px solid var(--border);
+		background: var(--bg);
+		color: var(--text);
+		font-size: 0.95rem;
+	}
+	.server-row button {
+		padding: 0.5rem 1rem;
+		border-radius: 8px;
+		border: 1px solid var(--accent);
+		background: var(--accent);
+		color: #fff;
+		cursor: pointer;
+		font-size: 0.95rem;
+	}
+	.small {
+		font-size: 0.8rem;
+		margin: 0;
 	}
 </style>

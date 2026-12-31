@@ -1,0 +1,14 @@
+{
+  "appId": "com.pactpilot.app",
+  "appName": "PactPilot",
+  "webDir": "web/dist",
+  "server": {
+    "androidScheme": "https",
+    "cleartext": true
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 0
+    }
+  }
+}

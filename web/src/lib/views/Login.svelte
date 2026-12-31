@@ -1,5 +1,5 @@
 <script>
-	import { api } from '../api.js'
+	import { api, setToken } from '../api.js'
 
 	let { onsuccess } = $props()
 
@@ -12,7 +12,9 @@
 		error = ''
 		busy = true
 		try {
-			await api.login(password)
+			const res = await api.login(password)
+			// Android-App (WebView): Token für Authorization-Header merken.
+			if (res && res.token) setToken(res.token)
 			onsuccess?.()
 		} catch (err) {
 			error = err.message
