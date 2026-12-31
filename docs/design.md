@@ -633,3 +633,53 @@ liest sich für eine Deadline sinngemäß; keine Notifier-Änderung nötig).
 - `sqlite`: Roundtrip, Legacy-Migration (Spalten fehlen → ALTER),
   `MarkCancellationReminded`.
 - `httpapi`: `notice_months` 25/−1 → 400; gültig → 201/200.
+
+## 21. Globaler Duplikat-Report (Phase L-02, REQ-108…REQ-109)
+
+**Ziel:** Der bisherige Duplikat-Hinweis gilt pro Vertrag (REQ-095, im
+Editier-View). Der globale Report zeigt überschaubar: *welche Attribute
+werden von welchen aktiven Verträgen geteilt* — z. B. „Versicherungsschutz:
+Haftpflicht" bei drei Verträgen.
+
+### Pure Core-Logik (`core/duplicate_report.go`, REQ-108)
+
+`FindDuplicateGroups(all []Contract) []AttributeMatch` — gruppiert nach
+normalisiertem Attribut:
+
+- **Nur aktive Contracts** (wie REQ-095).
+- **Normalisierung:** Schlüssel case-insensitiv (getrimmt); Wert
+  typsensitiv — text case-insensitiv (getrimmt), number als Zahl
+  (`FormatFloat`, also „10" = „10.0"), datum exakt (getrimmt). Typ muss
+  übereinstimmen. Ungültige Attribute (leer/ungeparst) werden übersprungen.
+- **Gruppenschlüssel:** (normalisierter Key, Typ, normalisierter Wert).
+  Ein Contract zählt pro Gruppe nur einmal; erscheint in mehreren Gruppen,
+  wenn er mehrere geteilte Attribute hat.
+- **Gruppen mit < 2 Contracts entfallen.**
+- **Deterministische Reihenfolge:** Gruppen nach Key (case-insensitiv) →
+  Typ → normalisiertem Wert; Contracts innerhalb einer Gruppe nach ID.
+- **Repräsentation:** `AttributeMatch.Attribute` = Attribut der ersten
+  Begegnung (Original-Wert für die Anzeige), `Contracts` = Mitglieder.
+
+### API
+
+`GET /api/duplicates` (Auth wie alle `/api/*`): Handler ist dünn —
+`List(Filter{})` → `FindDuplicateGroups` → `{"groups": [...]}` (Muster:
+`{"matches": [...]}` des Pro-Vertrag-Endpoints).
+
+### Frontend (REQ-109)
+
+- `api.duplicateGroups()` in `api.js`.
+- View `Duplicates.svelte` (Muster `Stats.svelte`): pro Gruppe Attribut-
+  Header (Schlüssel: Wert, Typ-Badge) + Contract-Liste (Name, Anbieter,
+  Kosten) mit Link `#/contract/{id}`; leerer Zustand „Keine Duplikate
+  gefunden 🎉".
+- Nav-Punkt „Duplikate" in `App.svelte` + Route `/duplicates`.
+
+### Tests (Fake-basiert, REQ-092)
+
+- `core`: Gruppierung (2er-Gruppe), <2-Ausschluss, Key-Case-Insensitivität,
+  Number-Normalisierung („10" = „10.0"), Datum exakt (verschiedene Tage →
+  getrennt), Typ-Mismatch, nur aktive, determinierte Sortierung,
+  Contract in mehreren Gruppen, leerer Input.
+- `httpapi`: 401 ohne Session; leer → `{"groups": []}`; zwei Seeds mit
+  gleichem Attribut → eine Gruppe mit zwei Contracts.
