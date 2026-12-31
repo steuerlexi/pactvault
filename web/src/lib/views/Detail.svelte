@@ -1,9 +1,16 @@
 <script>
-	import { onMount } from 'svelte'
 	import { marked } from 'marked'
 	import { api } from '../api.js'
 	import { navigate } from '../router.js'
-	import { formatCost, cycleLabel, formatDate, statusLabel, monthlyCost, initial } from '../format.js'
+	import {
+		formatCost,
+		cycleLabel,
+		formatDate,
+		statusLabel,
+		monthlyCost,
+		initial,
+		formatAttrValue,
+	} from '../format.js'
 	import Icon from '../components/Icon.svelte'
 	import { isIconName } from '../icons.js'
 
@@ -12,16 +19,42 @@
 	let contract = $state(null)
 	let loading = $state(true)
 	let error = $state('')
+	let duplicates = $state([])
 
 	const html = $derived(contract ? marked.parse(contract.details || '') : '')
 
-	onMount(async () => {
-		try {
-			contract = await api.getContract(id)
-		} catch (err) {
-			error = err.message
-		} finally {
-			loading = false
+	// Daten laden — als $effect (statt onMount), damit der Inhalt auch neu
+	// geladen wird, wenn sich die ID ohne Component-Remount ändert (Svelte 5
+	// reused die Instanz bei Wechsel innerhalb desselben Router-Zweigs, z. B.
+	// Duplikat-Link von Vertrag A zu Vertrag B).
+	$effect(() => {
+		const currentId = id
+		let cancelled = false
+		async function load() {
+			loading = true
+			error = ''
+			contract = null
+			duplicates = []
+			try {
+				const c = await api.getContract(currentId)
+				if (cancelled) return
+				contract = c
+				// Duplikat-Hinweis (Story I-02): andere aktive Verträge mit gleichen
+				// Attributen (z. B. doppelten Versicherungsschutz).
+				if (c) {
+					const dup = await api.contractDuplicates(currentId)
+					if (cancelled) return
+					duplicates = (dup && dup.matches) || []
+				}
+			} catch (err) {
+				if (!cancelled) error = err.message
+			} finally {
+				if (!cancelled) loading = false
+			}
+		}
+		load()
+		return () => {
+			cancelled = true
 		}
 	})
 
@@ -77,6 +110,42 @@
 			<div><dt>pro Monat</dt><dd>{formatCost(monthlyCost(contract.cost, contract.cycle))}</dd></div>
 			<div><dt>Nächste Fälligkeit</dt><dd>{formatDate(contract.next_payment)}</dd></div>
 		</dl>
+
+		{#if contract.attributes && contract.attributes.length > 0}
+			<div class="attrs">
+				<h3>Attribute</h3>
+				<dl class="attr-list">
+					{#each contract.attributes as a}
+						<div class="attr-item">
+							<dt>{a.key}</dt>
+							<dd>{formatAttrValue(a)}</dd>
+						</div>
+					{/each}
+				</dl>
+			</div>
+		{/if}
+
+		{#if duplicates.length > 0}
+			<div class="duplicates">
+				<h3>⚠ Möglicher doppelter Schutz</h3>
+				<p class="muted small">
+					Aktive Verträge mit mindestens einem gleichen Attribut:
+				</p>
+				{#each duplicates as m}
+					<div class="dup-match">
+						<span class="dup-attr">
+							<strong>{m.attribute.key}:</strong> {formatAttrValue(m.attribute)}
+						</span>
+						<span class="dup-contracts">
+							{#each m.contracts as c, ci}
+								{#if ci > 0}, {/if}
+								<a href="#/contract/{c.id}">{c.name}</a>
+							{/each}
+						</span>
+					</div>
+				{/each}
+			</div>
+		{/if}
 
 		{#if contract.details}
 			<article class="markdown">{@html html}</article>
@@ -175,6 +244,72 @@
 	.meta dd {
 		margin: 0.15rem 0 0;
 		font-weight: 600;
+	}
+	.attrs {
+		margin-bottom: 1.25rem;
+	}
+	.attrs h3 {
+		margin: 0 0 0.5rem;
+		font-size: 1rem;
+	}
+	.attr-list {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+		gap: 0.5rem;
+		margin: 0;
+		padding: 1rem;
+		border-radius: 12px;
+		background: var(--card);
+		border: 1px solid var(--border);
+	}
+	.attr-item dt {
+		font-size: 0.75rem;
+		color: var(--muted);
+		text-transform: uppercase;
+		letter-spacing: 0.03em;
+	}
+	.attr-item dd {
+		margin: 0.15rem 0 0;
+		font-weight: 600;
+		word-break: break-word;
+	}
+	.duplicates {
+		margin-bottom: 1.25rem;
+		padding: 1rem;
+		border-radius: 12px;
+		background: rgba(255, 152, 0, 0.08);
+		border: 1px solid rgba(255, 152, 0, 0.4);
+	}
+	.duplicates h3 {
+		margin: 0 0 0.25rem;
+		font-size: 1rem;
+		color: #ff9800;
+	}
+	.dup-match {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem 0.75rem;
+		align-items: baseline;
+		padding: 0.4rem 0;
+		border-top: 1px solid rgba(255, 152, 0, 0.2);
+	}
+	.dup-match:first-of-type {
+		border-top: none;
+	}
+	.dup-attr {
+		font-size: 0.9rem;
+	}
+	.dup-contracts a {
+		color: var(--accent);
+		text-decoration: none;
+		font-weight: 600;
+	}
+	.dup-contracts a:hover {
+		text-decoration: underline;
+	}
+	.small {
+		font-size: 0.8rem;
+		margin: 0 0 0.25rem;
 	}
 	.markdown {
 		padding: 1rem;

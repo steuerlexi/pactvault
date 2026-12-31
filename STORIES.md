@@ -67,7 +67,7 @@ Jede Story = eigener Branch `feature/<id>-<slug>`, **Tests zuerst**, QA-Gate vor
 | ID | Titel | Status | Abhängig von |
 |----|-------|--------|--------------|
 | I-01 | Vertrag-Attribute: Backend (Core + Persistenz + API) | Erledigt | E-01 |
-| I-02 | Vertrag-Attribute: Frontend (Editor + Detail + Duplikat-Hinweis) | Geplant | I-01 |
+| I-02 | Vertrag-Attribute: Frontend (Editor + Detail + Duplikat-Hinweis) | Erledigt | I-01 |
 
 ## Parallelsierung
 - Nach **A-02** können A-03 und A-04 parallel laufen (unterschiedliche Dateien).

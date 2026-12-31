@@ -63,3 +63,16 @@ export function statusLabel(status) {
 export function initial(name) {
 	return (name || '?').trim().charAt(0).toUpperCase()
 }
+
+/** Attributwert typgerecht lesbar formatieren (Text/Zahl/Datum). */
+export function formatAttrValue(a) {
+	if (!a) return ''
+	if (a.type === 'number') {
+		const n = parseFloat(a.value)
+		return Number.isNaN(n) ? a.value : new Intl.NumberFormat('de-DE').format(n)
+	}
+	if (a.type === 'date') {
+		return formatDate(a.value)
+	}
+	return a.value
+}

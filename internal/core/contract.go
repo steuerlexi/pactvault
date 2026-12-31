@@ -211,8 +211,8 @@ func validateAttributes(attrs []Attribute) error {
 // AttributeMatch fasst ein Attribut des Ziel-Contracts mit anderen aktiven
 // Contracts zusammen, die dasselbe Attribut teilen (REQ-095).
 type AttributeMatch struct {
-	Attribute Attribute  // das gemeinsame Attribut (aus dem Ziel-Contract)
-	Contracts []Contract // andere aktive Contracts mit gleichem Attribut
+	Attribute Attribute  `json:"attribute"` // das gemeinsame Attribut (aus dem Ziel-Contract)
+	Contracts []Contract `json:"contracts"` // andere aktive Contracts mit gleichem Attribut
 }
 
 // FindDuplicateAttributes findet andere aktive Contracts, die mindestens ein
