@@ -114,3 +114,10 @@ Jedes Requirement hat eine ID für Traceability (→ `docs/design.md`, `STORIES.
 | REQ-096 | M | Vertragsformular: Attribut-Editor mit Typ-Wahl, Schlüsseleingabe inkl. Auto-Vorschlägen bereits bekannter Schlüssel und typ-gerechter Werteingabe. |
 | REQ-097 | M | JSON-Export/-Import enthält Attribute; CSV bleibt unverändert (keine Attribut-Spalten, dokumentiert). |
 | REQ-098 | M | Bestandsdaten bleiben kompatibel: vorhandene Verträge haben leere Attribute; Migration ist idempotent. |
+
+## 13. App-Update — APK-Download über GitHub (Phase F-04)
+
+| ID | Prio | Requirement |
+|----|------|-------------|
+| REQ-099 | M | Der Update-Check (F-03) wertet die Assets des neuesten GitHub-Releases aus und stellt die APK-Download-URL bereit: das `.apk`-Asset (Endung case-insensitiv) mit Download-URL, bei mehreren nach Nameshalt „PactVault" bevorzugt. |
+| REQ-100 | M | Banner und Einstellungen zeigen bei verfügbarem Update einen „APK laden"-Button, der den APK-Download im System-Browser (Android) bzw. im neuen Tab (Web) öffnet. Gibt es in der Release kein APK-Asset, greift der Fallback auf die Release-Seite. |

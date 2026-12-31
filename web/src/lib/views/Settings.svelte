@@ -1,7 +1,7 @@
 <script>
 	import { onMount } from 'svelte'
 	import { api } from '../api.js'
-	import { checkForUpdate, openRelease } from '../update.js'
+	import { checkForUpdate, openExternal } from '../update.js'
 	import { APP_VERSION } from '../version.js'
 	import Icon from '../components/Icon.svelte'
 	import IconPicker from '../components/IconPicker.svelte'
@@ -302,8 +302,13 @@
 		{:else if updateState === 'available'}
 			<p class="hint">
 				🎉 v{updateResult.latest} ist verfügbar.
-				<button class="update-open-link" onclick={() => openRelease(updateResult.url)}>
-					Herunterladen
+				{#if updateResult.apkUrl}
+					<button class="update-open-link" onclick={() => openExternal(updateResult.apkUrl)}>
+						📥 APK herunterladen
+					</button>
+				{/if}
+				<button class="update-open-link" onclick={() => openExternal(updateResult.url)}>
+					Release-Notes
 				</button>
 			</p>
 		{:else if updateState === 'error'}

@@ -51,6 +51,7 @@ Jede Story = eigener Branch `feature/<id>-<slug>`, **Tests zuerst**, QA-Gate vor
 | F-01 | Android-APK (Capacitor) + Token-Auth/CORS | Erledigt | E-01 |
 | F-02 | Android Safe Area + Nav-Overflow | Erledigt | F-01 |
 | F-03 | Update-Check (GitHub-Releases) | Erledigt | F-01 |
+| F-04 | APK-Update: direkter Download aus dem GitHub-Release | Erledigt | F-03 |
 
 ### Phase G — Integration (Nacherweiterung)
 | ID | Titel | Status | Abhängig von |
