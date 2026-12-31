@@ -43,7 +43,7 @@ Jede Story = eigener Branch `feature/<id>-<slug>`, **Tests zuerst**, QA-Gate vor
 ### Phase E — Deploy & Polish
 | ID | Titel | Status | Abhängig von |
 |----|-------|--------|--------------|
-| E-01 | Docker-Multi-Stage + Compose + Doku | Geplant | alle |
+| E-01 | Docker-Multi-Stage + Compose + Doku | Erledigt | alle |
 
 ## Parallelsierung
 - Nach **A-02** können A-03 und A-04 parallel laufen (unterschiedliche Dateien).
