@@ -170,7 +170,7 @@ func (s *Server) handleDeleteContract(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "löschen fehlgeschlagen")
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"status": "ok"})
+	w.WriteHeader(http.StatusNoContent) // design §6: DELETE → 204, kein Body
 }
 
 // writeCoreError mappt core-Fehler auf HTTP-Status.
