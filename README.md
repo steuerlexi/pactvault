@@ -58,6 +58,7 @@ lokal). Komplette Referenz:
 | `PORT` | HTTP-Port | `8080` |
 | `PACTVAULT_DB` | SQLite-Pfad | `/data/pactvault.db` (Docker) |
 | `REMINDER_DAYS` | Vorlauf für Fälligkeitserinnerung | `3` |
+| `REMINDER_CANCELLATION_DAYS` | Vorlauf für Kündigungs-Deadline-Erinnerung (Vertrag mit Frist) | `14` |
 | `NOTIFY_WEBHOOK_URL` | Webhook-Notifier (optional) | — |
 | `NOTIFY_TELEGRAM_BOT_TOKEN` | Telegram-Bot-Token (optional) | — |
 | `NOTIFY_TELEGRAM_CHAT_ID` | Telegram-Chat-ID (optional) | — |

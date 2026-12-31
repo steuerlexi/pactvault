@@ -20,6 +20,9 @@ type ContractRepo interface {
 	Update(ctx context.Context, c Contract) (Contract, error)
 	Delete(ctx context.Context, id int64) error
 	MarkReminded(ctx context.Context, id int64, day time.Time) error
+	// MarkCancellationReminded setzt die Idempotenz der Kündigungs-Erinnerung
+	// (unabhängig von MarkReminded, REQ-107).
+	MarkCancellationReminded(ctx context.Context, id int64, day time.Time) error
 }
 
 // CategoryRepo persistiert benutzerdefinierte Kategorien (REQ-011).

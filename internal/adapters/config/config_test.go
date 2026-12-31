@@ -8,7 +8,8 @@ import (
 func clearEnv(t *testing.T) {
 	t.Helper()
 	for _, k := range []string{
-		"PORT", "PACTVAULT_DB", "PACTVAULT_PASSWORD_HASH", "REMINDER_DAYS", "NOTIFY_WEBHOOK_URL",
+		"PORT", "PACTVAULT_DB", "PACTVAULT_PASSWORD_HASH", "REMINDER_DAYS",
+		"REMINDER_CANCELLATION_DAYS", "NOTIFY_WEBHOOK_URL",
 		"NOTIFY_SMTP_HOST", "NOTIFY_SMTP_PORT", "NOTIFY_SMTP_USER", "NOTIFY_SMTP_PASS",
 		"NOTIFY_SMTP_FROM", "NOTIFY_SMTP_TO", "NOTIFY_SMTP_MODE",
 	} {
@@ -55,6 +56,46 @@ func TestConfigInvalidReminderDays(t *testing.T) {
 	defer clearEnv(t)
 	if _, err := Load(); err == nil {
 		t.Error("erwartet Fehler bei ungültigem REMINDER_DAYS")
+	}
+}
+
+// TestConfigCancellationDaysDefault prüft REQ-107: Default 14 Tage.
+func TestConfigCancellationDaysDefault(t *testing.T) {
+	clearEnv(t)
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	if cfg.ReminderCancellationDays != 14 {
+		t.Errorf("kündigungs-frist-default: %d", cfg.ReminderCancellationDays)
+	}
+}
+
+// TestConfigCancellationDaysFromEnv prüft REQ-107: Env-Wert wird übernommen.
+func TestConfigCancellationDaysFromEnv(t *testing.T) {
+	clearEnv(t)
+	os.Setenv("REMINDER_CANCELLATION_DAYS", "30")
+	defer clearEnv(t)
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	if cfg.ReminderCancellationDays != 30 {
+		t.Errorf("env nicht übernommen: %d", cfg.ReminderCancellationDays)
+	}
+}
+
+// TestConfigCancellationDaysInvalid prüft REQ-107: ungültige Werte sind
+// Startfehler (Muster REMINDER_DAYS).
+func TestConfigCancellationDaysInvalid(t *testing.T) {
+	for _, v := range []string{"abc", "-1", "3.5"} {
+		clearEnv(t)
+		os.Setenv("REMINDER_CANCELLATION_DAYS", v)
+		_, err := Load()
+		clearEnv(t)
+		if err == nil {
+			t.Errorf("erwartet Fehler bei REMINDER_CANCELLATION_DAYS=%q", v)
+		}
 	}
 }
 

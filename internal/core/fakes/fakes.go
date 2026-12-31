@@ -140,6 +140,24 @@ func (f *FakeContractRepo) MarkReminded(_ context.Context, id int64, day time.Ti
 	return nil
 }
 
+// MarkCancellationReminded setzt die Idempotenz der Kündigungs-Erinnerung
+// (unabhängig von MarkReminded, REQ-107).
+func (f *FakeContractRepo) MarkCancellationReminded(_ context.Context, id int64, day time.Time) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.Err != nil {
+		return f.Err
+	}
+	c, ok := f.contracts[id]
+	if !ok {
+		return core.ErrNotFound
+	}
+	d := day
+	c.LastCancellationReminderDate = &d
+	f.contracts[id] = c
+	return nil
+}
+
 // Seed fügt einen Contract direkt hinzu (für Tests).
 func (f *FakeContractRepo) Seed(c core.Contract) core.Contract {
 	f.mu.Lock()

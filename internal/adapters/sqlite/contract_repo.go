@@ -26,7 +26,8 @@ func NewContractRepo(db *sql.DB) *Repo {
 var _ core.ContractRepo = (*Repo)(nil)
 
 const contractCols = `id, name, category, provider, cost, cycle, next_payment,
-	logo, url, details, status, last_reminder_date, created_at, updated_at, attributes`
+	logo, url, details, status, last_reminder_date, notice_months,
+	last_cancellation_reminder_date, created_at, updated_at, attributes`
 
 // List liefert Contracts, gefiltert nach Kategorie/Status/Freitext (REQ-012..014).
 func (r *Repo) List(ctx context.Context, f core.Filter) ([]core.Contract, error) {
@@ -91,10 +92,12 @@ func (r *Repo) Create(ctx context.Context, c core.Contract) (core.Contract, erro
 	c.UpdatedAt = now
 	res, err := r.db.ExecContext(ctx,
 		`INSERT INTO contracts (name, category, provider, cost, cycle, next_payment,
-			logo, url, details, status, last_reminder_date, created_at, updated_at, attributes)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			logo, url, details, status, last_reminder_date, notice_months,
+			last_cancellation_reminder_date, created_at, updated_at, attributes)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		c.Name, c.Category, c.Provider, c.Cost, string(c.Cycle), dateStr(c.NextPayment),
 		c.Logo, c.URL, c.Details, string(c.Status), dateStr(c.LastReminderDate),
+		c.NoticeMonths, dateStr(c.LastCancellationReminderDate),
 		now.Format(time.RFC3339), now.Format(time.RFC3339), attrsJSON(c.Attributes),
 	)
 	if err != nil {
@@ -113,10 +116,12 @@ func (r *Repo) Update(ctx context.Context, c core.Contract) (core.Contract, erro
 	c.UpdatedAt = time.Now().UTC()
 	res, err := r.db.ExecContext(ctx,
 		`UPDATE contracts SET name=?, category=?, provider=?, cost=?, cycle=?, next_payment=?,
-			logo=?, url=?, details=?, status=?, last_reminder_date=?, updated_at=?, attributes=?
+			logo=?, url=?, details=?, status=?, last_reminder_date=?, notice_months=?,
+			last_cancellation_reminder_date=?, updated_at=?, attributes=?
 		 WHERE id=?`,
 		c.Name, c.Category, c.Provider, c.Cost, string(c.Cycle), dateStr(c.NextPayment),
 		c.Logo, c.URL, c.Details, string(c.Status), dateStr(c.LastReminderDate),
+		c.NoticeMonths, dateStr(c.LastCancellationReminderDate),
 		c.UpdatedAt.Format(time.RFC3339), attrsJSON(c.Attributes), c.ID,
 	)
 	if err != nil {
@@ -168,6 +173,26 @@ func (r *Repo) MarkReminded(ctx context.Context, id int64, day time.Time) error 
 	return nil
 }
 
+// MarkCancellationReminded setzt die Idempotenz der Kündigungs-Erinnerung
+// (unabhängig von MarkReminded, REQ-107).
+func (r *Repo) MarkCancellationReminded(ctx context.Context, id int64, day time.Time) error {
+	res, err := r.db.ExecContext(ctx,
+		`UPDATE contracts SET last_cancellation_reminder_date = ? WHERE id = ?`,
+		day.UTC().Format("2006-01-02"), id,
+	)
+	if err != nil {
+		return fmt.Errorf("mark cancellation reminded: %w", err)
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("mark cancellation reminded rows: %w", err)
+	}
+	if n == 0 {
+		return core.ErrNotFound
+	}
+	return nil
+}
+
 // scanner ist die gemeinsame Schnitt von *sql.Row und *sql.Rows.
 type scanner interface {
 	Scan(dest ...any) error
@@ -181,6 +206,7 @@ func scanContract(row scanner) (core.Contract, error) {
 		status       string
 		nextPayment  sql.NullString
 		lastReminder sql.NullString
+		lastCancel   sql.NullString
 		createdAt    string
 		updatedAt    string
 		attributes   string
@@ -188,7 +214,7 @@ func scanContract(row scanner) (core.Contract, error) {
 	err := row.Scan(
 		&c.ID, &c.Name, &c.Category, &c.Provider, &c.Cost, &cycle,
 		&nextPayment, &c.Logo, &c.URL, &c.Details, &status,
-		&lastReminder, &createdAt, &updatedAt, &attributes,
+		&lastReminder, &c.NoticeMonths, &lastCancel, &createdAt, &updatedAt, &attributes,
 	)
 	if err != nil {
 		return core.Contract{}, err
@@ -203,6 +229,11 @@ func scanContract(row scanner) (core.Contract, error) {
 	if lastReminder.Valid {
 		if t, err := parseDate(lastReminder.String); err == nil {
 			c.LastReminderDate = &t
+		}
+	}
+	if lastCancel.Valid {
+		if t, err := parseDate(lastCancel.String); err == nil {
+			c.LastCancellationReminderDate = &t
 		}
 	}
 	c.CreatedAt, _ = time.Parse(time.RFC3339, createdAt)

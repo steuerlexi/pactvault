@@ -41,6 +41,8 @@ CREATE TABLE IF NOT EXISTS contracts (
     details             TEXT    NOT NULL DEFAULT '',
     status              TEXT    NOT NULL,
     last_reminder_date  TEXT,
+    notice_months         INTEGER NOT NULL DEFAULT 0,
+    last_cancellation_reminder_date TEXT,
     created_at          TEXT    NOT NULL,
     updated_at          TEXT    NOT NULL,
     attributes          TEXT    NOT NULL DEFAULT '[]'
@@ -58,6 +60,10 @@ CREATE TABLE IF NOT EXISTS categories (
 	}
 	// Idempotente Spalten-Migration für BestandsDBs (REQ-098).
 	if err := migrateContractAttributes(db); err != nil {
+		return err
+	}
+	// Idempotente Spalten-Migration für BestandsDBs vor Phase L (REQ-105/107).
+	if err := migrateContractCancellation(db); err != nil {
 		return err
 	}
 	return nil
@@ -87,4 +93,44 @@ func migrateContractAttributes(db *sql.DB) error {
 	}
 	_, err = db.Exec(`ALTER TABLE contracts ADD COLUMN attributes TEXT NOT NULL DEFAULT '[]'`)
 	return err
+}
+
+// migrateContractCancellation fügt notice_months und
+// last_cancellation_reminder_date hinzu, falls sie fehlen (Legacy-DBs vor
+// Phase L, REQ-105/107). Idempotent: vorhandene Spalten → No-op.
+func migrateContractCancellation(db *sql.DB) error {
+	rows, err := db.Query(`PRAGMA table_info(contracts)`)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	hasNotice, hasLastCancel := false, false
+	for rows.Next() {
+		var cid, notnull, pk int
+		var name, ctype string
+		var dflt sql.NullString
+		if err := rows.Scan(&cid, &name, &ctype, &notnull, &dflt, &pk); err != nil {
+			return err
+		}
+		switch name {
+		case "notice_months":
+			hasNotice = true
+		case "last_cancellation_reminder_date":
+			hasLastCancel = true
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	if !hasNotice {
+		if _, err := db.Exec(`ALTER TABLE contracts ADD COLUMN notice_months INTEGER NOT NULL DEFAULT 0`); err != nil {
+			return err
+		}
+	}
+	if !hasLastCancel {
+		if _, err := db.Exec(`ALTER TABLE contracts ADD COLUMN last_cancellation_reminder_date TEXT`); err != nil {
+			return err
+		}
+	}
+	return nil
 }

@@ -81,6 +81,24 @@ func TestFakeContractRepo_MarkReminded(t *testing.T) {
 	}
 }
 
+func TestFakeContractRepo_MarkCancellationReminded(t *testing.T) {
+	repo := NewFakeContractRepo()
+	ctx := context.Background()
+	c := repo.Seed(core.Contract{Name: "A", Category: "Abo", Cost: 5, Cycle: core.CycleMonthly, Status: core.StatusActive, NoticeMonths: 3})
+	day := time.Date(2026, 1, 10, 0, 0, 0, 0, time.UTC)
+	if err := repo.MarkCancellationReminded(ctx, c.ID, day); err != nil {
+		t.Fatalf("markcancellationreminded: %v", err)
+	}
+	got, _ := repo.Get(ctx, c.ID)
+	if got.LastCancellationReminderDate == nil || !got.LastCancellationReminderDate.Equal(day) {
+		t.Errorf("erwartet LastCancellationReminderDate=%v, bekam %v", day, got.LastCancellationReminderDate)
+	}
+	// Unabhängigkeit: Zahlungserinnerung bleibt unangetastet.
+	if got.LastReminderDate != nil {
+		t.Errorf("LastReminderDate unexpected: %v", got.LastReminderDate)
+	}
+}
+
 func TestFakeNotifier(t *testing.T) {
 	n := &FakeNotifier{}
 	ctx := context.Background()

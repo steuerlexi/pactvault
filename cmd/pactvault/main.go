@@ -112,9 +112,9 @@ func main() {
 	// Reminder-Scheduler starten (falls Notifier konfiguriert)
 	if len(notifiers) > 0 {
 		sysClock := clock.SystemClock{}
-		scheduler := reminder.NewScheduler(contractRepo, notifiers, sysClock, cfg.ReminderDays)
+		scheduler := reminder.NewScheduler(contractRepo, notifiers, sysClock, cfg.ReminderDays, cfg.ReminderCancellationDays)
 		scheduler.Start(ctx)
-		log.Printf("reminder: scheduler started (days=%d, interval=1h)", cfg.ReminderDays)
+		log.Printf("reminder: scheduler started (days=%d, cancellation_days=%d, interval=1h)", cfg.ReminderDays, cfg.ReminderCancellationDays)
 	} else {
 		log.Println("reminder: no notifiers configured, scheduler disabled")
 	}
