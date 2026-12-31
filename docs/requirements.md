@@ -71,7 +71,7 @@ Jedes Requirement hat eine ID für Traceability (→ `docs/design.md`, `STORIES.
 | REQ-051 | M | Benachrichtigung über konfigurierbare Kanäle: **Webhook**, **Telegram**. Nicht konfigurierte Kanäle werden übersprungen (kein Fehler). |
 | REQ-052 | M | Reminder-Logik ist mit `FakeClock` testbar (keine echte Zeitabhängigkeit im Core). |
 | REQ-053 | S | Idempotenz: kein doppelter Reminder für denselben Contract am selben Tag (`last_reminder_date`). |
-| REQ-054 | K | E-Mail-Notifier (SMTP) später. |
+| REQ-054 | M | E-Mail-Notifier (SMTP): verschickt Erinnerungsmails via SMTP, wenn konfiguriert (`NOTIFY_SMTP_HOST` gesetzt). Nicht konfigurierte Kanäle werden übersprungen (REQ-051-Muster). |
 
 ## 8. Statistiken
 
@@ -128,3 +128,10 @@ Jedes Requirement hat eine ID für Traceability (→ `docs/design.md`, `STORIES.
 |----|------|-------------|
 | REQ-101 | M | Ein Klick auf eine Vertrags-Kachel öffnet den Vertrag **direkt editierbar** (alle Felder inklusive Details im Editor-Zustand); es gibt keinen separaten read-only-Detail-Schritt und keinen großen „Bearbeiten"-Button mehr. Das Löschen bleibt möglich, ist aber eine dezente Icon-Ikone im Header (mit Rückfrage). |
 | REQ-102 | M | Das Details-Feld ist ein **Markdown-Editor mit Live-Vorschau** (Text links, gerenderte Vorschau rechts; auf schmalen Screens gestapelt) inkl. Toolbar (Überschrift, Fett, Kursiv, Liste, Zitat, Code, Link). Die Toolbar-Transformationen sind pure Funktionen und unit-testbar. |
+
+## 15. E-Mail-Notifier (Phase K-01)
+
+| ID | Prio | Requirement |
+|----|------|-------------|
+| REQ-103 | M | SMTP-Konfiguration per Env: `NOTIFY_SMTP_HOST`, `NOTIFY_SMTP_PORT` (Default 587), `NOTIFY_SMTP_USER`, `NOTIFY_SMTP_PASS`, `NOTIFY_SMTP_FROM`, `NOTIFY_SMTP_TO` (kommagetrennt), `NOTIFY_SMTP_MODE` (`starttls` Default \| `tls` \| `off`). Ungültige Port-/Mode-Werte → Startfehler; bei gesetzttem HOST sind FROM und TO Pflicht. |
+| REQ-104 | M | Mail-Inhalt: Betreff `PactVault: <Name> - fällig am <TT.MM.JJJJ>` (MIME-codiert, Umlaut-sicher), Body = Reminder-Text (`core.Message.Text`, identisch zu Telegram/Webhook), `text/plain; charset=utf-8`. Der Notifier ist mit einem `FakeMailer` testbar (kein echter SMTP-Server nötig). |

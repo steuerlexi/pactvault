@@ -55,7 +55,7 @@ internal/
 │   ├── sqlite/              # ContractRepo-Impl + Migration + SessionStore (optional)
 │   ├── httpapi/             # ServeMux-Handler, JSON, Middleware (Auth)
 │   ├── auth/                # bcrypt-Verify, Session-Cookie
-│   └── notify/              # webhook.go, telegram.go (email.go später)
+│   └── notify/              # webhook.go, telegram.go, email.go
 web/                         # Svelte + Vite Quelle → dist/ (go:embed, Phase C)
 docs/                        # requirements.md, design.md, stories/
 Dockerfile · Makefile · AGENTS.md · STORIES.md
@@ -234,12 +234,13 @@ Base: `/api`. Auth excepted: `/healthz`, `POST /api/auth/login`.
 - Ein Goroutine in `main` mit Ticker (z. B. stündlich) oder einmal täglich zur
   Konfigurationszeit. Nutzt `Clock` (fakebar), `ContractRepo.List`, `core.NeedsReminder`.
 - Für jeden fälligen Contract: `Notifier.Notify` + `repo.MarkReminded(id, today)`.
-- `Notifier` ist eine **Kette** aus konfigurierten Sendern (Webhook, Telegram).
-  Nicht konfigurierte Sender werden weggelassen; ein Sender-Fehler blockiert die
-  anderen nicht (Log, weiter).
+- `Notifier` ist eine **Kette** aus konfigurierten Sendern (Webhook, Telegram,
+  E-Mail). Nicht konfigurierte Sender werden weggelassen; ein Sender-Fehler
+  blockiert die anderen nicht (Log, weiter).
 - Webhook: POST JSON `{contract, due_date, text}` an `NOTIFY_WEBHOOK_URL`.
 - Telegram: Bot-API `sendMessage` mit `NOTIFY_TELEGRAM_BOT_TOKEN` +
   `NOTIFY_TELEGRAM_CHAT_ID`.
+- E-Mail (K-01): SMTP via `NOTIFY_SMTP_*` — siehe §19.
 
 ## 9. Statistik-Design
 
@@ -328,7 +329,8 @@ volumes:
 - **Adapter-Tests:** `sqlite`-Repo gegen **temporäre In-Memory/Temp-DB**
   (`modernc.org/sqlite` kann `:memory:`); `httpapi`-Handler gegen `httptest`
   mit `FakeContractRepo`/`FakeSessionStore`; `auth` gegen Fake-Store;
-  `notify` gegen `httptest.Server` (Webhook) bzw. gemockte Telegram-Antwort.
+  `notify` gegen `httptest.Server` (Webhook) bzw. gemockte Telegram-Antwort;
+  E-Mail-Notifier gegen `FakeMailer` (kein echter SMTP-Server, REQ-104).
 - **Scheduler-Test:** mit `FakeClock` + `FakeContractRepo` + `FakeNotifier` —
   prüft, dass nur fällige Contracts benachrichtigt werden und Idempotenz greift.
 - **Frontend:** Vite-Unit-Tests (Vitest) für Kern-Logik (i18n, Formatierung);
@@ -500,3 +502,63 @@ hängen. Duplikat-Hinweis (I-02) und Attribut-Editor zieht der Form mit.
 
 Hash-Links (`#/contract/{id}`) — der Hash-Router (design §11) löst sie auf;
 beim Hash-Wechsel läuft der `$effect`-Reload von `ContractForm` erneut.
+
+## 19. E-Mail-Notifier (Phase K-01, REQ-054, REQ-103…REQ-104)
+
+Dritter Notifier-Kanal neben Webhook und Telegram — gleiche Message, neues
+Transport-Backend. **Core bleibt unverändert** (`Notifier`-Port und `Message`
+passen schon); der Scheduler hängt den E-Mail-Notifier einfach an die Kette.
+
+### Schichten (Funktion vs. Konnektivität)
+
+- **`notify.Mailer`** (Port im Adapter, REQ-104): `SendMail(from, to, subject,
+  body) error` — externe Abhängigkeit SMTP ist hinter einem Interface gekapselt.
+- **`notify.FakeMailer`** (`fakes.go`): recordt alle Aufrufe in-memory
+  (`Calls []SentMail`), optionale `Err`-Injection — Tests ohne echten Server.
+- **`notify.EmailNotifier`** implements `core.Notifier`: dünner Adapter —
+  baut Betreff/Body (pure Funktion `buildEmailMessage`) und delegiert an den
+  injizierten `Mailer`.
+- **`notify.SMTPMailer`** implements `Mailer`: echter Transport via Stdlib
+  `net/smtp` + `crypto/tls` (keine neuen Deps). Modi: `off` (Klartext-Dial,
+  z. B. lokaler Relay), `starttls` (Upgrade auf 587, Default), `tls`
+  (implizites TLS via `tls.Dial`, 465). Auth via `smtp.PlainAuth`, wenn
+  `NOTIFY_SMTP_USER` gesetzt. MIME-Header werden per `mime.BEncoding` codiert
+  (RFC 2047 — Umlaute sicher); Body `text/plain; charset=utf-8`.
+
+### Betreff/Body (pure, unit-testbar)
+
+`buildEmailMessage(m core.Message) (subject, body string)`:
+
+- Betreff: `PactVault: <Contract.Name> - fällig am <TT.MM.JJJJ>` — nur
+  ASCII bleibt uncodiert, Umlaute/Bindestriche werden MIME-codiert.
+- Body: `m.Text` — identisch zum Telegram-/Webhook-Text (buildMessage im
+  Scheduler), keine Doppel-Wahrheit.
+
+### Config (REQ-103)
+
+Sieben neue Felder in `config.Config` (`NotifySMTPHost/Port/User/Pass/From/To/Mode`).
+`Load()` validiert: Port ∈ [1, 65535] (Default 587), Mode ∈ {off, starttls,
+tls} (Default starttls) — ungültige Werte sind Startfehler (Muster:
+`REMINDER_DAYS`). Bei gesetzttem HOST sind FROM und TO Pflicht.
+`Config.SMTPRecipients()` zerlegt `NOTIFY_SMTP_TO` (kommagetrennt, Trim,
+leere Einträge raus).
+
+### Wiring
+
+`cmd/pactvault/main.go`: `if cfg.NotifySMTPHost != ""` →
+`notify.NewEmailNotifier(notify.NewSMTPMailer(...), cfg.NotifySMTPFrom,
+cfg.SMTPRecipients())` an die Notifier-Kette — gleiches Muster wie
+Telegram/Webhook. Ohne HOST: Notifier existiert nicht (kein Fehler,
+REQ-051-Muster).
+
+### Tests (REQ-104, Fake-basiert)
+
+- `buildEmailMessage`: Betreff-Format (ASCII uncodiert, Umlaut codiert +
+  Decodiert-Gegenprobe), Body = `m.Text`.
+- `EmailNotifier.Notify` gegen `FakeMailer`: from/to/subject/body recordiert;
+  `Err`-Propagation.
+- `buildMIME`: Header + Body + Date aus Parameter (pure).
+- `config`: Defaults (587/starttls), ungültiger Port/Mode → Fehler, HOST ohne
+  FROM/TO → Fehler, `SMTPRecipients`-Parsing.
+- **Kein echter SMTP-Server** in Tests; der Live-Pfad wird bei der
+  Inbetriebnahme mit dem eigenen Server verifiziert.

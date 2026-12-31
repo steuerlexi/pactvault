@@ -17,10 +17,20 @@ services:
       # Reminder (optional)
       - REMINDER_DAYS=${REMINDER_DAYS:-3}
       
-      # Notifier (optional — nur einer oder keiner nötig)
+      # Notifier (optional — einer oder mehrere nötig)
       - NOTIFY_WEBHOOK_URL=${NOTIFY_WEBHOOK_URL:-}
       - NOTIFY_TELEGRAM_BOT_TOKEN=${NOTIFY_TELEGRAM_BOT_TOKEN:-}
       - NOTIFY_TELEGRAM_CHAT_ID=${NOTIFY_TELEGRAM_CHAT_ID:-}
+
+      # E-Mail-Notifier (optional — Story K-01). HOST leer = deaktiviert;
+      # bei gesetztem HOST sind FROM + TO Pflicht. MODE: starttls|tls|off.
+      - NOTIFY_SMTP_HOST=${NOTIFY_SMTP_HOST:-}
+      - NOTIFY_SMTP_PORT=${NOTIFY_SMTP_PORT:-587}
+      - NOTIFY_SMTP_USER=${NOTIFY_SMTP_USER:-}
+      - NOTIFY_SMTP_PASS=${NOTIFY_SMTP_PASS:-}
+      - NOTIFY_SMTP_FROM=${NOTIFY_SMTP_FROM:-}
+      - NOTIFY_SMTP_TO=${NOTIFY_SMTP_TO:-}
+      - NOTIFY_SMTP_MODE=${NOTIFY_SMTP_MODE:-starttls}
 
       # MCP-Zugriff (optional): statischer Token für /mcp. Ohne Token nutzt
       # /mcp die normale Session-Auth (Login). Siehe Story G-01.

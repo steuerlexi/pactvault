@@ -66,6 +66,7 @@ make docker    # Docker-Image bauen
 | `REMINDER_DAYS` | Vorlauf für Fälligkeitserinnerung | `3` |
 | `NOTIFY_WEBHOOK_URL` | Webhook-Notifier (optional) | — |
 | `NOTIFY_TELEGRAM_*` | Telegram-Notifier (optional) | — |
+| `NOTIFY_SMTP_*` | E-Mail-Notifier via SMTP (optional; HOST leer = aus) | `587`/`starttls` |
 
 ## Datenmodell (Kurzform — Details in `docs/design.md`)
 

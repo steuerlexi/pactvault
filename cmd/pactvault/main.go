@@ -62,6 +62,14 @@ func main() {
 		notifiers = append(notifiers, notify.NewTelegramNotifier(cfg.NotifyTelegramToken, cfg.NotifyTelegramChatID))
 		log.Println("reminder: telegram notifier enabled")
 	}
+	if cfg.NotifySMTPHost != "" {
+		notifiers = append(notifiers, notify.NewEmailNotifier(
+			notify.NewSMTPMailer(cfg.NotifySMTPHost, cfg.NotifySMTPPort, cfg.NotifySMTPUser, cfg.NotifySMTPPass, cfg.NotifySMTPMode),
+			cfg.NotifySMTPFrom,
+			cfg.SMTPRecipients(),
+		))
+		log.Println("reminder: email notifier enabled")
+	}
 
 	// OIDC-Provider (Story G-02): nur bauen, wenn konfiguriert.
 	var oidcProvider httpapi.OIDCProvider

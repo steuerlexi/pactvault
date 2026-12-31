@@ -61,6 +61,11 @@ lokal). Komplette Referenz:
 | `NOTIFY_WEBHOOK_URL` | Webhook-Notifier (optional) | — |
 | `NOTIFY_TELEGRAM_BOT_TOKEN` | Telegram-Bot-Token (optional) | — |
 | `NOTIFY_TELEGRAM_CHAT_ID` | Telegram-Chat-ID (optional) | — |
+| `NOTIFY_SMTP_HOST` | SMTP-Server für E-Mail-Notifier (optional; leer = aus) | — |
+| `NOTIFY_SMTP_PORT` | SMTP-Port | `587` |
+| `NOTIFY_SMTP_USER` / `NOTIFY_SMTP_PASS` | SMTP-Login (optional) | — |
+| `NOTIFY_SMTP_FROM` / `NOTIFY_SMTP_TO` | Absender / Empfänger(s, kommagetrennt) — Pflicht mit HOST | — |
+| `NOTIFY_SMTP_MODE` | `starttls` \| `tls` \| `off` | `starttls` |
 | `PACTVAULT_MCP_TOKEN` | Statischer Token für `/mcp` (KI-Zugriff) | — |
 | `PACTVAULT_OIDC_ISSUER` | OIDC: Issuer-URL des Providers | — |
 | `PACTVAULT_OIDC_CLIENT_ID` | OIDC: Client-ID | — |
