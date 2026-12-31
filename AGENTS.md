@@ -61,7 +61,8 @@ make docker    # Docker-Image bauen
 |----------|-------|---------|
 | `PORT` | HTTP-Port | `8080` |
 | `PACTPILOT_DB` | SQLite-Pfad | `./data/pactpilot.db` |
-| `PACTPILOT_PASSWORD_HASH` | bcrypt-Hash des Logins | — (erster Start erzwingt Setup) |
+| `PACTPILOT_PASSWORD` | Login-Passwort (Klartext, wird in-memory gehasht) | — |
+| `PACTPILOT_PASSWORD_HASH` | bcrypt-Hash des Logins (bevorzugt) | — |
 | `REMINDER_DAYS` | Vorlauf für Fälligkeitserinnerung | `3` |
 | `NOTIFY_WEBHOOK_URL` | Webhook-Notifier (optional) | — |
 | `NOTIFY_TELEGRAM_*` | Telegram-Notifier (optional) | — |

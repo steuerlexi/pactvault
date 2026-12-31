@@ -12,6 +12,7 @@ type Config struct {
 	Port                 string
 	DBPath               string
 	PasswordHash         string
+	Password             string
 	ReminderDays         int
 	NotifyWebhookURL     string
 	NotifyTelegramToken  string
@@ -25,6 +26,7 @@ func Load() (Config, error) {
 		Port:                 envOr("PORT", "8080"),
 		DBPath:               envOr("PACTPILOT_DB", "./data/pactpilot.db"),
 		PasswordHash:         os.Getenv("PACTPILOT_PASSWORD_HASH"),
+		Password:             os.Getenv("PACTPILOT_PASSWORD"),
 		ReminderDays:         3,
 		NotifyWebhookURL:     os.Getenv("NOTIFY_WEBHOOK_URL"),
 		NotifyTelegramToken:  os.Getenv("NOTIFY_TELEGRAM_BOT_TOKEN"),
