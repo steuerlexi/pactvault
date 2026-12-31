@@ -36,3 +36,19 @@ func (s *Server) handleContractDuplicates(w http.ResponseWriter, r *http.Request
 	matches := core.FindDuplicateAttributes(target, all)
 	writeJSON(w, http.StatusOK, map[string]any{"matches": matches})
 }
+
+// handleDuplicateGroups listet alle aktiven Verträge, die Attribute teilen,
+// gruppiert nach Attribut (REQ-108) — z. B. doppelter Versicherungsschutz
+// über alle Verträge hinweg. Die Matching- und Gruppierungsregel liegt pure
+// in core (FindDuplicateGroups) — der Handler ist dünn (REQ-090).
+//
+// GET /api/duplicates
+func (s *Server) handleDuplicateGroups(w http.ResponseWriter, r *http.Request) {
+	all, err := s.deps.Contracts.List(r.Context(), core.Filter{})
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "abruf fehlgeschlagen")
+		return
+	}
+	groups := core.FindDuplicateGroups(all)
+	writeJSON(w, http.StatusOK, map[string]any{"groups": groups})
+}
