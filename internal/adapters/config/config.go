@@ -17,6 +17,9 @@ type Config struct {
 	NotifyWebhookURL     string
 	NotifyTelegramToken  string
 	NotifyTelegramChatID string
+	// MCPToken ist ein optionaler statischer Token für den /mcp-Endpoint
+	// (PACTVAULT_MCP_TOKEN). Wenn leer, nutzt /mcp die normale Session-Auth.
+	MCPToken string
 }
 
 // Load liest die Konfiguration aus der Umgebung. Leere Variablen erhalten
@@ -31,6 +34,7 @@ func Load() (Config, error) {
 		NotifyWebhookURL:     os.Getenv("NOTIFY_WEBHOOK_URL"),
 		NotifyTelegramToken:  os.Getenv("NOTIFY_TELEGRAM_BOT_TOKEN"),
 		NotifyTelegramChatID: os.Getenv("NOTIFY_TELEGRAM_CHAT_ID"),
+		MCPToken:             os.Getenv("PACTVAULT_MCP_TOKEN"),
 	}
 	if v := os.Getenv("REMINDER_DAYS"); v != "" {
 		n, err := strconv.Atoi(v)
