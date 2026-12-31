@@ -30,7 +30,7 @@ Jede Story = eigener Branch `feature/<id>-<slug>`, **Tests zuerst**, QA-Gate vor
 | C-01 | SPA-Skeleton + Router + API-Client + go:embed | Erledigt | B-02 (Vertrag) |
 | C-02 | Grid + Kategorie/Status-Filter + Suche | Erledigt | C-01 |
 | C-03 | Detail-Ansicht + Markdown | Erledigt | C-01 |
-| C-04 | Anlegen/Bearbeiten-Formular | Geplant | C-01, B-02 |
+| C-04 | Anlegen/Bearbeiten-Formular | Erledigt | C-01, B-02 |
 | C-05 | i18n + Dark Mode + Summary-Leiste | Geplant | C-01 |
 
 ### Phase D — Extras
