@@ -10,8 +10,17 @@ import (
 	"github.com/steuerlexi/pactpilot/internal/core/fakes"
 )
 
+// fakeVerifier ist ein PasswordVerifier für Tests.
+type fakeVerifier struct {
+	configured bool
+	password   string
+}
+
+func (v fakeVerifier) Configured() bool      { return v.configured }
+func (v fakeVerifier) Verify(pw string) bool { return v.configured && pw == v.password }
+
 func TestHealthz(t *testing.T) {
-	srv := New(config.Config{}, fakes.NewFakeSessionStore(), fakes.NewFakeClock(time.Now()))
+	srv := New(config.Config{}, fakes.NewFakeSessionStore(), fakes.NewFakeClock(time.Now()), fakeVerifier{})
 	req := httptest.NewRequest("GET", "/healthz", nil)
 	rec := httptest.NewRecorder()
 	srv.Handler().ServeHTTP(rec, req)
@@ -26,7 +35,7 @@ func TestHealthz(t *testing.T) {
 func TestAuthMiddlewareBlocks(t *testing.T) {
 	store := fakes.NewFakeSessionStore()
 	now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
-	srv := New(config.Config{}, store, fakes.NewFakeClock(now))
+	srv := New(config.Config{}, store, fakes.NewFakeClock(now), fakeVerifier{})
 
 	protected := srv.requireAuth(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
@@ -53,7 +62,7 @@ func TestAuthMiddlewareBlocks(t *testing.T) {
 func TestAuthMiddlewareExpired(t *testing.T) {
 	store := fakes.NewFakeSessionStore()
 	now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
-	srv := New(config.Config{}, store, fakes.NewFakeClock(now))
+	srv := New(config.Config{}, store, fakes.NewFakeClock(now), fakeVerifier{})
 
 	protected := srv.requireAuth(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)

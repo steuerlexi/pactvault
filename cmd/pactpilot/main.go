@@ -24,7 +24,11 @@ func main() {
 	}
 
 	sessions := auth.NewInMemorySessionStore()
-	srv := httpapi.New(cfg, sessions, clock.SystemClock{})
+	verifier, err := auth.NewVerifier(cfg.PasswordHash, cfg.Password)
+	if err != nil {
+		log.Fatalf("auth: %v", err)
+	}
+	srv := httpapi.New(cfg, sessions, clock.SystemClock{}, verifier)
 
 	httpServer := &http.Server{
 		Addr:         ":" + cfg.Port,
