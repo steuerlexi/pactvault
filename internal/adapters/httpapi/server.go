@@ -75,6 +75,10 @@ func (s *Server) Handler() http.Handler {
 
 	mux.Handle("GET /api/stats", s.requireAuth(http.HandlerFunc(s.handleStats)))
 
+	// MCP-Zugriff für KI-Clients (Story G-01) — Streamable-HTTP-Transport,
+	// Auth via statischer MCP-Token oder Session (siehe requireMCPAuth).
+	mux.Handle("/mcp", s.mcpHandler())
+
 	// SPA-Fallback (Catch-all) — nur wenn ein Frontend eingebettet ist.
 	if s.staticFS != nil {
 		mux.Handle("/", http.HandlerFunc(s.handleSPA))
