@@ -1,4 +1,4 @@
-# PactPilot — Requirements
+# PactVault — Requirements
 
 Status: **Freigegeben** (Dialog 2026-12-31). Quelle der Wahrheit gegen Chat-Drift.
 Jedes Requirement hat eine ID für Traceability (→ `docs/design.md`, `STORIES.md`).
@@ -59,7 +59,7 @@ Jedes Requirement hat eine ID für Traceability (→ `docs/design.md`, `STORIES.
 
 | ID | Prio | Requirement |
 |----|------|-------------|
-| REQ-040 | M | Single-User-Login per Passwort. Passwort liegt als bcrypt-Hash vor (Env `PACTPILOT_PASSWORD_HASH`). |
+| REQ-040 | M | Single-User-Login per Passwort. Passwort liegt als bcrypt-Hash vor (Env `PACTVAULT_PASSWORD_HASH`). |
 | REQ-041 | M | Session über `httpOnly` + `Secure` + `SameSite=Lax` Cookie; Logout entfernt sie. |
 | REQ-042 | M | Alle API-Endpunkte außer `/healthz` und Login erfordern eine gültige Session. |
 

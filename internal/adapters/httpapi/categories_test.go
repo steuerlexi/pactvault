@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/steuerlexi/pactpilot/internal/adapters/config"
-	"github.com/steuerlexi/pactpilot/internal/core"
-	"github.com/steuerlexi/pactpilot/internal/core/fakes"
+	"github.com/steuerlexi/pactvault/internal/adapters/config"
+	"github.com/steuerlexi/pactvault/internal/core"
+	"github.com/steuerlexi/pactvault/internal/core/fakes"
 )
 
 // catTestServer baut einen Server mit Fake-CategoryRepo + gültiger Session.

@@ -13,11 +13,11 @@ Server startet, `/healthz` liefert 200, Config wird aus Env geladen,
 JSON-Fehlerformat steht.
 
 ## Developer Targets (exakt, nicht mehr/nicht weniger)
-- [ ] `internal/adapters/config/config.go` — `Load() (Config, error)` aus Env (PORT, PACTPILOT_DB, PACTPILOT_PASSWORD_HASH, REMINDER_DAYS, NOTIFY_*)
+- [ ] `internal/adapters/config/config.go` — `Load() (Config, error)` aus Env (PORT, PACTVAULT_DB, PACTVAULT_PASSWORD_HASH, REMINDER_DAYS, NOTIFY_*)
 - [ ] `internal/adapters/httpapi/server.go` — `New(...)` baut `http.ServeMux` mit Method-Patterns + `{id}`-Wildcards
 - [ ] `internal/adapters/httpapi/respond.go` — JSON-Helfer (`writeJSON`, `writeError`) + Fehlerformat `{ "error": "..." }`
 - [ ] `internal/adapters/httpapi/middleware.go` — Auth-Middleware-Platzhalter (prüft SessionStore, No-op bis B-01)
-- [ ] `cmd/pactpilot/main.go` — Wiring: Config → (später Repos) → Server, Graceful-Shutdown
+- [ ] `cmd/pactvault/main.go` — Wiring: Config → (später Repos) → Server, Graceful-Shutdown
 
 ## Akzeptanzkriterien (prüft QA-Manager)
 - [ ] `GET /healthz` → 200 ohne Auth (REQ-082)

@@ -43,13 +43,13 @@
 </script>
 
 {#if authed === null}
-	<div class="center muted">PactPilot wird geladen …</div>
+	<div class="center muted">PactVault wird geladen …</div>
 {:else if !authed}
 	<Login onsuccess={() => (authed = true)} />
 {:else}
 	<div class="app">
 		<header class="topbar">
-			<button class="brand" onclick={() => navigate('/')}>PactPilot</button>
+			<button class="brand" onclick={() => navigate('/')}>PactVault</button>
 			<button class="new-btn" onclick={() => navigate('/contract/new')} title="Neuen Vertrag anlegen">
 				+ Neu
 			</button>

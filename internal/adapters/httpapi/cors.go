@@ -8,7 +8,7 @@ import "net/http"
 // Origin (capacitor://localhost) als der Server. Ohne CORS-Headers sendet
 // der Browser/WebView Session-Cookies und Authorization-Header nicht mit.
 //
-// Da PactPilot eine selbst-gehostete Single-User-App ist (ein Passwort,
+// Da PactVault eine selbst-gehostete Single-User-App ist (ein Passwort,
 // keine benutzerspezifischen Daten), ist das Spiegeln des request-Origin
 // vertretbar — es gibt keinen anderen Client, dessen Origin vertrauenswürdiger
 // wäre. Access-Control-Allow-Origin kann dabei nie "*" sein, solange

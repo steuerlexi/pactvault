@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/steuerlexi/pactpilot/internal/core"
+	"github.com/steuerlexi/pactvault/internal/core"
 )
 
 // parseID liest die {id}-Wildcard aus der URL.

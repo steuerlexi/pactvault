@@ -1,4 +1,4 @@
-package com.pactpilot.app;
+package com.pactvault.app;
 
 import com.getcapacitor.BridgeActivity;
 

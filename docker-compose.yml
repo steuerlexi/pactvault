@@ -1,18 +1,18 @@
 version: '3.8'
 
 services:
-  pactpilot:
+  pactvault:
     build: .
-    container_name: pactpilot
+    container_name: pactvault
     restart: unless-stopped
     ports:
       - "8080:8080"
     volumes:
-      - pactpilot-data:/data
+      - pactvault-data:/data
     environment:
       # Passwort (bcrypt-Hash oder Klartext — Hash ist sicherer)
-      - PACTPILOT_PASSWORD_HASH=${PACTPILOT_PASSWORD_HASH:-}
-      - PACTPILOT_PASSWORD=${PACTPILOT_PASSWORD:-}
+      - PACTVAULT_PASSWORD_HASH=${PACTVAULT_PASSWORD_HASH:-}
+      - PACTVAULT_PASSWORD=${PACTVAULT_PASSWORD:-}
       
       # Reminder (optional)
       - REMINDER_DAYS=${REMINDER_DAYS:-3}
@@ -29,5 +29,5 @@ services:
       retries: 3
 
 volumes:
-  pactpilot-data:
+  pactvault-data:
     driver: local

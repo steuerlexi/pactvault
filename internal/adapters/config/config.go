@@ -24,9 +24,9 @@ type Config struct {
 func Load() (Config, error) {
 	c := Config{
 		Port:                 envOr("PORT", "8080"),
-		DBPath:               envOr("PACTPILOT_DB", "./data/pactpilot.db"),
-		PasswordHash:         os.Getenv("PACTPILOT_PASSWORD_HASH"),
-		Password:             os.Getenv("PACTPILOT_PASSWORD"),
+		DBPath:               envOr("PACTVAULT_DB", "./data/pactvault.db"),
+		PasswordHash:         os.Getenv("PACTVAULT_PASSWORD_HASH"),
+		Password:             os.Getenv("PACTVAULT_PASSWORD"),
 		ReminderDays:         3,
 		NotifyWebhookURL:     os.Getenv("NOTIFY_WEBHOOK_URL"),
 		NotifyTelegramToken:  os.Getenv("NOTIFY_TELEGRAM_BOT_TOKEN"),

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/steuerlexi/pactpilot/internal/core"
+	"github.com/steuerlexi/pactvault/internal/core"
 )
 
 // handleExportCSV liefert alle Verträge als CSV-Download.
@@ -26,7 +26,7 @@ func (s *Server) handleExportCSV(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
-	w.Header().Set("Content-Disposition", "attachment; filename=\"pactpilot-export.csv\"")
+	w.Header().Set("Content-Disposition", "attachment; filename=\"pactvault-export.csv\"")
 
 	writer := csv.NewWriter(w)
 	defer writer.Flush()
@@ -73,7 +73,7 @@ func (s *Server) handleExportJSON(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	w.Header().Set("Content-Disposition", "attachment; filename=\"pactpilot-export.json\"")
+	w.Header().Set("Content-Disposition", "attachment; filename=\"pactvault-export.json\"")
 
 	_ = json.NewEncoder(w).Encode(contracts)
 }

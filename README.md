@@ -1,4 +1,4 @@
-# PactPilot
+# PactVault
 
 Self-hosted Web-App zur Verwaltung von **Verträgen & Abonnements** — Nachfolger der
 Home-Assistant-Karte [`pactpilot-card`](https://github.com/steuerlexi/pactpilot-card),
@@ -31,11 +31,11 @@ Requirements & Design, [`STORIES.md`](STORIES.md) für den Umsetzungsplan.
 > Noch nicht funktionsfähig — wird mit Phase E (Deploy) fertig.
 
 ```bash
-docker build -t pactpilot .
-docker run -d --name pactpilot -p 8080:8080 \
-  -e PACTPILOT_PASSWORD_HASH='<bcrypt-hash>' \
-  -v pactpilot-data:/data \
-  pactpilot
+docker build -t pactvault .
+docker run -d --name pactvault -p 8080:8080 \
+  -e PACTVAULT_PASSWORD_HASH='<bcrypt-hash>' \
+  -v pactvault-data:/data \
+  pactvault
 ```
 
 ## Entwicklung

@@ -13,11 +13,11 @@ ergänzt, damit der WebView cross-origin mit dem Server sprechen kann.
 ## Entwicklungsziel
 `./gradlew assembleDebug`produziert eine installierbare Debug-APK
 (`android/app/build/outputs/apk/debug/app-debug.apk`), die sich gegen einen
-beliebigen PactPilot-Server (z.B. Docker auf dem NAS) einloggen und alle
+beliebigen PactVault-Server (z.B. Docker auf dem NAS) einloggen und alle
 Funktionen (CRUD, Kategorien, Statistik, Import/Export) nutzen kann.
 
 ## Developer Targets (exakt, nicht mehr/nicht weniger)
-- [x] `capacitor.config.json` — appId `com.pactpilot.app`, webDir `web/dist`
+- [x] `capacitor.config.json` — appId `com.pactvault.app`, webDir `web/dist`
 - [x] Root-`package.json` + `@capacitor/cli`, `@capacitor/core`, `@capacitor/android`
 - [x] `android/` — generiertes Capacitor-Projekt (SDK android-34, Java 21)
 - [x] `internal/adapters/httpapi/cors.go` — CORS-Middleware (Origin-Spiegelung, Credentials, Preflight)
@@ -33,7 +33,7 @@ Funktionen (CRUD, Kategorien, Statistik, Import/Export) nutzen kann.
 - [x] Ohne Token/Cookie → 401; nach Logout (auch per Bearer) → 401
 - [x] OPTIONS-Preflight → 204 mit CORS-Headern; ohne Origin keine CORS-Header
 - [x] Web-Version unverändert funktionsfähig (Cookie-Auth bleibt)
-- [x] Server-URL in Einstellungen setzbar (localStorage `pactpilot-api-base`)
+- [x] Server-URL in Einstellungen setzbar (localStorage `pactvault-api-base`)
 
 ## Testkriterien (müssen VOR Implementierung existieren — mit Fake, ohne externe Systeme)
 - [x] `token_auth_test.go`: Bearer gültig/ungültig, Bearer-before-Cookie,

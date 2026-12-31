@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/steuerlexi/pactpilot/internal/core"
+	"github.com/steuerlexi/pactvault/internal/core"
 )
 
 // Scheduler prüft periodisch auf fällige Verträge und verschickt Erinnerungen.
@@ -98,7 +98,7 @@ func (s *Scheduler) buildMessage(c core.Contract, now time.Time) string {
 	}
 
 	return fmt.Sprintf(
-		"PactPilot: %s (%s) ist am %s fällig (%.2f €/%s) — noch %d Tage",
+		"PactVault: %s (%s) ist am %s fällig (%.2f €/%s) — noch %d Tage",
 		c.Name,
 		c.Category,
 		c.NextPayment.Format("02.01.2006"),

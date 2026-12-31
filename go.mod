@@ -1,4 +1,4 @@
-module github.com/steuerlexi/pactpilot
+module github.com/steuerlexi/pactvault
 
 go 1.27.5
 

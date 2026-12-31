@@ -5,7 +5,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/steuerlexi/pactpilot/internal/core"
+	"github.com/steuerlexi/pactvault/internal/core"
 )
 
 // InMemorySessionStore implementiert core.SessionStore im Speicher.

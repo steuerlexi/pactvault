@@ -1,4 +1,4 @@
-# Multi-Stage Dockerfile für PactPilot
+# Multi-Stage Dockerfile für PactVault
 # Stage 1: Frontend bauen (Node.js)
 FROM node:20-alpine AS frontend
 
@@ -22,7 +22,7 @@ COPY . .
 COPY --from=frontend /build/web/dist ./web/dist
 
 # Statisch bauen (kein CGO, für Alpine)
-RUN CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo -o pactpilot ./cmd/pactpilot
+RUN CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo -o pactvault ./cmd/pactvault
 
 # Stage 3: Runtime (Alpine, schlank)
 FROM alpine:3.19
@@ -32,18 +32,18 @@ RUN apk --no-cache add ca-certificates
 WORKDIR /app
 
 # Binary + Daten-Volume
-COPY --from=backend /build/pactpilot .
+COPY --from=backend /build/pactvault .
 RUN mkdir -p /data
 VOLUME /data
 
 # Default-Config (überschreibbar via ENV)
-ENV PACTPILOT_DB=/data/pactpilot.db
+ENV PACTVAULT_DB=/data/pactvault.db
 ENV PORT=8080
 
 EXPOSE 8080
 
 # Non-root user für Security
-RUN adduser -D -u 1000 pactpilot && chown -R pactpilot:pactpilot /app /data
-USER pactpilot
+RUN adduser -D -u 1000 pactvault && chown -R pactvault:pactvault /app /data
+USER pactvault
 
-CMD ["./pactpilot"]
+CMD ["./pactvault"]

@@ -1,6 +1,6 @@
 .PHONY: build web-build test lint fmt vet run dev clean
 
-BINARY := bin/pactpilot
+BINARY := bin/pactvault
 PORT ?= 8080
 
 ## Frontend bauen (Svelte/Vite → web/dist)
@@ -9,7 +9,7 @@ web-build:
 
 ## Bau das Binary (Web wird vorher gebaut und via go:embed eingebettet)
 build: web-build
-	go build -o $(BINARY) ./cmd/pactpilot
+	go build -o $(BINARY) ./cmd/pactvault
 
 ## Alle Tests (benötigt kein Docker/DB/Node — alles über Fakes/Temp-DB)
 test:
@@ -27,7 +27,7 @@ fmt:
 
 ## Lokal starten (Dev) — baut vorher das Web
 run: web-build
-	PORT=$(PORT) go run ./cmd/pactpilot
+	PORT=$(PORT) go run ./cmd/pactvault
 
 ## Frontend-Dev-Server (HMR, proxyt /api → :8080)
 dev:

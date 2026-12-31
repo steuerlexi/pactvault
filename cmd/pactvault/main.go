@@ -1,4 +1,4 @@
-// Command pactpilot startet den PactPilot-Server (API + später eingebettete SPA).
+// Command pactvault startet den PactVault-Server (API + später eingebettete SPA).
 package main
 
 import (
@@ -12,15 +12,15 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/steuerlexi/pactpilot/internal/adapters/auth"
-	"github.com/steuerlexi/pactpilot/internal/adapters/clock"
-	"github.com/steuerlexi/pactpilot/internal/adapters/config"
-	"github.com/steuerlexi/pactpilot/internal/adapters/httpapi"
-	"github.com/steuerlexi/pactpilot/internal/adapters/notify"
-	"github.com/steuerlexi/pactpilot/internal/adapters/reminder"
-	"github.com/steuerlexi/pactpilot/internal/adapters/sqlite"
-	"github.com/steuerlexi/pactpilot/internal/core"
-	"github.com/steuerlexi/pactpilot/web"
+	"github.com/steuerlexi/pactvault/internal/adapters/auth"
+	"github.com/steuerlexi/pactvault/internal/adapters/clock"
+	"github.com/steuerlexi/pactvault/internal/adapters/config"
+	"github.com/steuerlexi/pactvault/internal/adapters/httpapi"
+	"github.com/steuerlexi/pactvault/internal/adapters/notify"
+	"github.com/steuerlexi/pactvault/internal/adapters/reminder"
+	"github.com/steuerlexi/pactvault/internal/adapters/sqlite"
+	"github.com/steuerlexi/pactvault/internal/core"
+	"github.com/steuerlexi/pactvault/web"
 )
 
 func main() {
@@ -92,14 +92,14 @@ func main() {
 	}
 
 	go func() {
-		log.Printf("pactpilot listening on :%s", cfg.Port)
+		log.Printf("pactvault listening on :%s", cfg.Port)
 		if err := httpServer.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			log.Fatalf("server: %v", err)
 		}
 	}()
 
 	<-ctx.Done()
-	log.Println("pactpilot shutting down ...")
+	log.Println("pactvault shutting down ...")
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	if err := httpServer.Shutdown(shutdownCtx); err != nil {
