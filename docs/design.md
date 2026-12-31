@@ -353,3 +353,79 @@ die Codebasis überschaubar.
 - **Zahlungsprognose statt Vergangenheits-Trend** — keine Preis-Historie vorhanden.
 - **Markdown im Frontend** — Backend bleibt dependency-frei.
 - **`modernc.org/sqlite` (kein CGO)** — ermöglicht statisches Binary + scratch-Image.
+## 16. Attribut-Design (Phase I, REQ-093…REQ-098)
+
+### Datenmodell (core)
+
+```go
+type AttributeType string
+const (
+    AttrTypeText   AttributeType = "text"
+    AttrTypeNumber AttributeType = "number"
+    AttrTypeDate   AttributeType = "date"
+)
+
+type Attribute struct {
+    Key   string        `json:"key"`
+    Type  AttributeType `json:"type"`
+    Value string        `json:"value"`
+}
+
+type Contract struct {
+    // … bestehende Felder …
+    Attributes []Attribute `json:"attributes"`
+}
+```
+
+Geordnete Liste (`[]Attribute` statt Map) → stable Reihenfolge in UI/JSON.
+Neue Validierungsfehler in `Validate()`: `ErrAttrTooMany`, `ErrAttrKeyRequired`,
+`ErrAttrKeyTooLong`, `ErrAttrValueRequired`, `ErrAttrValueTooLong`,
+`ErrAttrInvalidType`, `ErrAttrInvalidNumber`, `ErrAttrInvalidDate`,
+`ErrAttrDuplicateKey`.
+
+### Duplikat-Erkennung (pure, REQ-095)
+
+```go
+type AttributeMatch struct {
+    Attribute Attribute  // das gemeinsame Attribut (aus dem Ziel-Vertrag)
+    Contracts []Contract // andere aktive Verträge mit gleichem Attribut
+}
+
+func FindDuplicateAttributes(target Contract, all []Contract) []AttributeMatch
+```
+
+Regeln: nur `target.Status == active`; Kandidaten nur `active`; Schlüssel
+case-insensitiv normalisiert (Trim + Lower); Wert-Vergleich typsensitiv:
+text → Trim + Lower, number → `ParseFloat` + Gleichheit, date → exakt
+(`YYYY-MM-DD`); Ziel-Vertrag selbst ausgeschlossen; ein Treffer-Contract
+erscheint nur einmal pro Match-Eintrag.
+
+### Persistenz (SQLite)
+
+Neue Spalte `attributes TEXT NOT NULL DEFAULT '[]'` (JSON-Array). Migration
+idempotent über `PRAGMA table_info(contracts)`-Check + `ALTER TABLE … ADD
+COLUMN` (REQ-098). Repo serialisiert/deserialisiert JSON in Create/Update/Scan.
+
+### API
+
+- `POST/PUT /api/contracts[/{id}]`: Payload-Feld `attributes` (optional, default `[]`).
+- `GET /api/contracts/{id}`: enthält `attributes`.
+- Neu: `GET /api/contracts/{id}/duplicates` → `{"matches":[{"attribute":…,"contracts":[…]}]}`.
+  Dünner Handler: lädt Contract + alle Verträge, delegiert an
+  `core.FindDuplicateAttributes` (REQ-090).
+- Import/Export: JSON roundtrippt `attributes` automatisch (Struktur-Tag);
+  CSV unverändert (REQ-097).
+
+### Frontend (I-02)
+
+- **Formular:** Attribut-Zeilen `[Typ] [Schlüssel (datalist)] [Wert (typ-gerecht)] [×]`
+  + „Attribut hinzufügen". Datalist = bereits bekannte Schlüssel aus
+  `api.listContracts()` (case-insensitiv dedupliziert).
+- **Detail:** Attribut-Tabelle unter den Metadaten + Sektion „Möglicher
+  doppelter Schutz" mit Links auf Treffer-Verträge (Daten vom
+  `/duplicates`-Endpoint).
+
+### Fakes & Tests
+
+`FakeContractRepo` unverändert (Struktur-Throughput). Core-Tests pur ohne IO;
+SQLite-Tests auf `t.TempDir` (wie bestehend); httpapi-Tests wie bestehend.

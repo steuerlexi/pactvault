@@ -50,18 +50,20 @@ func (s *Server) handleGetContract(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, c)
 }
 
-// contractRequest ist das JSON-Eingabeformat für POST/PUT (REQ-023, REQ-025).
+// contractRequest ist das JSON-Eingabeformat für POST/PUT (REQ-023, REQ-025,
+// REQ-093: optional attributes).
 type contractRequest struct {
-	Name        string  `json:"name"`
-	Category    string  `json:"category"`
-	Provider    string  `json:"provider"`
-	Cost        float64 `json:"cost"`
-	Cycle       string  `json:"cycle"`
-	NextPayment *string `json:"next_payment"`
-	Logo        string  `json:"logo"`
-	URL         string  `json:"url"`
-	Details     string  `json:"details"`
-	Status      string  `json:"status"`
+	Name        string           `json:"name"`
+	Category    string           `json:"category"`
+	Provider    string           `json:"provider"`
+	Cost        float64          `json:"cost"`
+	Cycle       string           `json:"cycle"`
+	NextPayment *string          `json:"next_payment"`
+	Logo        string           `json:"logo"`
+	URL         string           `json:"url"`
+	Details     string           `json:"details"`
+	Status      string           `json:"status"`
+	Attributes  []core.Attribute `json:"attributes"`
 }
 
 // parseNextPayment konvertiert ein ISO-Datum in *time.Time (nil/leer → nil).
@@ -82,6 +84,10 @@ func (req contractRequest) toCore() (core.Contract, error) {
 	if err != nil {
 		return core.Contract{}, err
 	}
+	attrs := req.Attributes
+	if attrs == nil {
+		attrs = []core.Attribute{} // Default [] statt null (REQ-093)
+	}
 	return core.Contract{
 		Name:        req.Name,
 		Category:    req.Category,
@@ -93,6 +99,7 @@ func (req contractRequest) toCore() (core.Contract, error) {
 		URL:         req.URL,
 		Details:     req.Details,
 		Status:      core.Status(req.Status),
+		Attributes:  attrs,
 	}, nil
 }
 
@@ -190,6 +197,9 @@ func isValidationError(err error) bool {
 	for _, target := range []error{
 		core.ErrNameRequired, core.ErrCategoryRequired,
 		core.ErrCostPositive, core.ErrInvalidCycle, core.ErrInvalidStatus,
+		core.ErrAttrTooMany, core.ErrAttrKeyRequired, core.ErrAttrKeyTooLong,
+		core.ErrAttrValueRequired, core.ErrAttrValueTooLong, core.ErrAttrInvalidType,
+		core.ErrAttrInvalidNumber, core.ErrAttrInvalidDate, core.ErrAttrDuplicateKey,
 	} {
 		if errors.Is(err, target) {
 			return true

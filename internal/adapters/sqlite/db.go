@@ -42,7 +42,8 @@ CREATE TABLE IF NOT EXISTS contracts (
     status              TEXT    NOT NULL,
     last_reminder_date  TEXT,
     created_at          TEXT    NOT NULL,
-    updated_at          TEXT    NOT NULL
+    updated_at          TEXT    NOT NULL,
+    attributes          TEXT    NOT NULL DEFAULT '[]'
 );
 CREATE INDEX IF NOT EXISTS idx_contracts_category ON contracts(category);
 CREATE INDEX IF NOT EXISTS idx_contracts_status ON contracts(status);
@@ -55,5 +56,35 @@ CREATE TABLE IF NOT EXISTS categories (
 	if _, err := db.Exec(schema); err != nil {
 		return err
 	}
+	// Idempotente Spalten-Migration für BestandsDBs (REQ-098).
+	if err := migrateContractAttributes(db); err != nil {
+		return err
+	}
 	return nil
+}
+
+// migrateContractAttributes fügt die attributes-Spalte hinzu, falls sie fehlt
+// (Legacy-DBs vor Phase I). Idempotent: vorhandene Spalte → No-op.
+func migrateContractAttributes(db *sql.DB) error {
+	rows, err := db.Query(`PRAGMA table_info(contracts)`)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var cid, notnull, pk int
+		var name, ctype string
+		var dflt sql.NullString
+		if err := rows.Scan(&cid, &name, &ctype, &notnull, &dflt, &pk); err != nil {
+			return err
+		}
+		if name == "attributes" {
+			return nil // bereits vorhanden
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	_, err = db.Exec(`ALTER TABLE contracts ADD COLUMN attributes TEXT NOT NULL DEFAULT '[]'`)
+	return err
 }
