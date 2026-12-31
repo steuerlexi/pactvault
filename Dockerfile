@@ -6,6 +6,8 @@ WORKDIR /build/web
 COPY web/package*.json ./
 RUN npm ci
 COPY web/ ./
+# vite.config.js liest die Version aus ../VERSION (Repo-Root)
+COPY VERSION /build/VERSION
 RUN npm run build
 
 # Stage 2: Backend bauen (Go)

@@ -14,6 +14,7 @@
     "vite": "^8.4.5"
   },
   "dependencies": {
+    "@capacitor/browser": "^7.0.5",
     "@mdi/js": "^7.4.47",
     "marked": "^18.4.5"
   }
