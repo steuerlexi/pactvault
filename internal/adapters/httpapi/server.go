@@ -12,17 +12,33 @@ import (
 // SessionCookieName ist der Name des Session-Cookies (REQ-041).
 const SessionCookieName = "pactpilot_session"
 
+// Deps bündelt die fachlichen Abhängigkeiten (Repos, Notifier).
+// Nicht gesetzte Felder deaktivieren die zugehörigen Routen.
+type Deps struct {
+	Contracts  core.ContractRepo
+	Categories core.CategoryRepo
+	Notifier   core.Notifier
+}
+
 // Server bündelt Abhängigkeiten und baut den Route-Handler.
 type Server struct {
 	cfg      config.Config
 	sessions core.SessionStore
 	clock    core.Clock
 	verifier PasswordVerifier
+	deps     Deps
 }
 
-// New erzeugt einen Server. Repos und Notifier folgen in B-02/D-03.
+// New erzeugt einen Server.
 func New(cfg config.Config, sessions core.SessionStore, clock core.Clock, verifier PasswordVerifier) *Server {
 	return &Server{cfg: cfg, sessions: sessions, clock: clock, verifier: verifier}
+}
+
+// WithDeps setzt die fachlichen Abhängigkeiten und gibt den Server zurück
+// (fluent, damit Tests/New unverändert bleiben).
+func (s *Server) WithDeps(d Deps) *Server {
+	s.deps = d
+	return s
 }
 
 // Handler liefert den vollständigen HTTP-Handler (Routen + Middleware).
@@ -34,8 +50,12 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/auth/login", s.handleLogin)
 	mux.HandleFunc("POST /api/auth/logout", s.handleLogout)
 
-	// Geschützte Routen folgen in B-02+ (CRUD, Stats, Import/Export),
-	// gewrappt mit s.requireAuth(...).
+	// Geschützt (Session nötig, REQ-042)
+	mux.Handle("GET /api/contracts", s.requireAuth(http.HandlerFunc(s.handleListContracts)))
+	mux.Handle("POST /api/contracts", s.requireAuth(http.HandlerFunc(s.handleCreateContract)))
+	mux.Handle("GET /api/contracts/{id}", s.requireAuth(http.HandlerFunc(s.handleGetContract)))
+	mux.Handle("PUT /api/contracts/{id}", s.requireAuth(http.HandlerFunc(s.handleUpdateContract)))
+	mux.Handle("DELETE /api/contracts/{id}", s.requireAuth(http.HandlerFunc(s.handleDeleteContract)))
 
 	return mux
 }

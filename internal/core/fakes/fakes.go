@@ -99,9 +99,11 @@ func (f *FakeContractRepo) Update(_ context.Context, c core.Contract) (core.Cont
 	if f.Err != nil {
 		return core.Contract{}, f.Err
 	}
-	if _, ok := f.contracts[c.ID]; !ok {
+	existing, ok := f.contracts[c.ID]
+	if !ok {
 		return core.Contract{}, core.ErrNotFound
 	}
+	c.CreatedAt = existing.CreatedAt // created_at bleibt erhalten (wie beim SQL-Reload)
 	c.UpdatedAt = time.Now()
 	f.contracts[c.ID] = c
 	return c, nil

@@ -128,7 +128,8 @@ func (r *Repo) Update(ctx context.Context, c core.Contract) (core.Contract, erro
 	if n == 0 {
 		return core.Contract{}, core.ErrNotFound
 	}
-	return c, nil
+	// Vollständigen, gespeicherten Contract zurückgeben (inkl. created_at).
+	return r.Get(ctx, c.ID)
 }
 
 // Delete entfernt einen Contract.

@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 	"time"
 
@@ -15,6 +16,7 @@ import (
 	"github.com/steuerlexi/pactpilot/internal/adapters/clock"
 	"github.com/steuerlexi/pactpilot/internal/adapters/config"
 	"github.com/steuerlexi/pactpilot/internal/adapters/httpapi"
+	"github.com/steuerlexi/pactpilot/internal/adapters/sqlite"
 )
 
 func main() {
@@ -23,12 +25,28 @@ func main() {
 		log.Fatalf("config: %v", err)
 	}
 
+	// DB öffnen (Parent-Verzeichnis anlegen, falls nötig) + Migration.
+	if dir := filepath.Dir(cfg.DBPath); dir != "" && dir != "." {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			log.Fatalf("db dir: %v", err)
+		}
+	}
+	db, err := sqlite.Open(cfg.DBPath)
+	if err != nil {
+		log.Fatalf("db: %v", err)
+	}
+	defer db.Close()
+
 	sessions := auth.NewInMemorySessionStore()
 	verifier, err := auth.NewVerifier(cfg.PasswordHash, cfg.Password)
 	if err != nil {
 		log.Fatalf("auth: %v", err)
 	}
-	srv := httpapi.New(cfg, sessions, clock.SystemClock{}, verifier)
+	srv := httpapi.New(cfg, sessions, clock.SystemClock{}, verifier).
+		WithDeps(httpapi.Deps{
+			Contracts:  sqlite.NewContractRepo(db),
+			Categories: sqlite.NewCategoryRepo(db),
+		})
 
 	httpServer := &http.Server{
 		Addr:         ":" + cfg.Port,
