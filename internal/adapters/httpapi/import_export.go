@@ -80,9 +80,9 @@ func (s *Server) handleExportJSON(w http.ResponseWriter, r *http.Request) {
 
 // importRequest ist der Body für POST /api/contracts/import.
 type importRequest struct {
-	Format  string          `json:"format"`  // "csv" oder "json"
-	Content string          `json:"content"` // CSV oder JSON als String
-	Mode    string          `json:"mode"`    // "merge" (überschreiben bei gleicher ID) oder "skip"
+	Format    string            `json:"format"`              // "csv" oder "json"
+	Content   string            `json:"content"`             // CSV oder JSON als String
+	Mode      string            `json:"mode"`                // "merge" (überschreiben bei gleicher ID) oder "skip"
 	Contracts []json.RawMessage `json:"contracts,omitempty"` // für JSON-Import
 }
 
