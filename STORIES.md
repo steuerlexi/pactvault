@@ -27,7 +27,7 @@ Jede Story = eigener Branch `feature/<id>-<slug>`, **Tests zuerst**, QA-Gate vor
 ### Phase C — Frontend (parallel zu B, sobald API-Vertrag steht)
 | ID | Titel | Status | Abhängig von |
 |----|-------|--------|--------------|
-| C-01 | SPA-Skeleton + Router + API-Client + go:embed | Geplant | B-02 (Vertrag) |
+| C-01 | SPA-Skeleton + Router + API-Client + go:embed | Erledigt | B-02 (Vertrag) |
 | C-02 | Grid + Kategorie-/Status-Filter + Suche | Geplant | C-01 |
 | C-03 | Detail-Ansicht + Markdown | Geplant | C-01 |
 | C-04 | Anlegen/Bearbeiten-Formular | Geplant | C-01, B-02 |
