@@ -3,10 +3,13 @@
 	import { api } from '../api.js'
 	import { checkForUpdate, openRelease } from '../update.js'
 	import { APP_VERSION } from '../version.js'
+	import Icon from '../components/Icon.svelte'
+	import IconPicker from '../components/IconPicker.svelte'
 
 	let theme = $state('auto') // 'light' | 'dark' | 'auto'
 	let categories = $state([])
 	let newCategory = $state({ name: '', icon: '', color: '#4f6df5' })
+	let showIconPicker = $state(false)
 	let loading = $state(true)
 	let error = $state('')
 	let creating = $state(false)
@@ -204,7 +207,7 @@
 						<span class="cat-color" style:background={cat.color}></span>
 						<span class="cat-name">{cat.name}</span>
 						{#if cat.icon}
-							<span class="cat-icon">{cat.icon}</span>
+							<span class="cat-icon"><Icon name={cat.icon} size={20} /></span>
 						{/if}
 					</div>
 				{/each}
