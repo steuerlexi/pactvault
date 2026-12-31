@@ -3,6 +3,7 @@
 package httpapi
 
 import (
+	"io/fs"
 	"net/http"
 
 	"github.com/steuerlexi/pactpilot/internal/adapters/config"
@@ -27,6 +28,7 @@ type Server struct {
 	clock    core.Clock
 	verifier PasswordVerifier
 	deps     Deps
+	staticFS fs.FS // eingebettetes Frontend (nil → keine SPA-Routen)
 }
 
 // New erzeugt einen Server.
@@ -38,6 +40,12 @@ func New(cfg config.Config, sessions core.SessionStore, clock core.Clock, verifi
 // (fluent, damit Tests/New unverändert bleiben).
 func (s *Server) WithDeps(d Deps) *Server {
 	s.deps = d
+	return s
+}
+
+// WithStatic setzt das eingebettete Frontend-Dateisystem (fluent).
+func (s *Server) WithStatic(f fs.FS) *Server {
+	s.staticFS = f
 	return s
 }
 
@@ -61,6 +69,11 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("POST /api/categories", s.requireAuth(http.HandlerFunc(s.handleCreateCategory)))
 
 	mux.Handle("GET /api/stats", s.requireAuth(http.HandlerFunc(s.handleStats)))
+
+	// SPA-Fallback (Catch-all) — nur wenn ein Frontend eingebettet ist.
+	if s.staticFS != nil {
+		mux.Handle("/", http.HandlerFunc(s.handleSPA))
+	}
 
 	return mux
 }

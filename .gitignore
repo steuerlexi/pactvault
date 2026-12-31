@@ -9,8 +9,8 @@ coverage.html
 
 # Web (Svelte/Vite)
 web/node_modules/
-web/dist/
-!web/dist/.gitkeep
+web/dist/*
+!web/dist/index.html
 
 # Daten / Secrets
 .env

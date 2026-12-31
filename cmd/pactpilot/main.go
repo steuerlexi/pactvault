@@ -17,6 +17,7 @@ import (
 	"github.com/steuerlexi/pactpilot/internal/adapters/config"
 	"github.com/steuerlexi/pactpilot/internal/adapters/httpapi"
 	"github.com/steuerlexi/pactpilot/internal/adapters/sqlite"
+	"github.com/steuerlexi/pactpilot/web"
 )
 
 func main() {
@@ -46,7 +47,8 @@ func main() {
 		WithDeps(httpapi.Deps{
 			Contracts:  sqlite.NewContractRepo(db),
 			Categories: sqlite.NewCategoryRepo(db),
-		})
+		}).
+		WithStatic(web.FS())
 
 	httpServer := &http.Server{
 		Addr:         ":" + cfg.Port,
