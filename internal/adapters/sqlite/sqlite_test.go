@@ -60,6 +60,9 @@ func TestContractRepoCRUD(t *testing.T) {
 	if updated.Cost != 14.99 {
 		t.Errorf("update cost: %v", updated.Cost)
 	}
+	if updated.CreatedAt.IsZero() {
+		t.Error("update sollte created_at erhalten (vollständiger Reload)")
+	}
 
 	if err := repo.Delete(ctx, created.ID); err != nil {
 		t.Fatalf("delete: %v", err)
