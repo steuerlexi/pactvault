@@ -140,8 +140,11 @@ func TestContractDelete(t *testing.T) {
 	repo.Seed(core.Contract{Name: "A", Category: "Abo", Cost: 5, Cycle: core.CycleMonthly, Status: core.StatusActive})
 
 	rec := do(t, srv, cookie, "DELETE", "/api/contracts/1", "")
-	if rec.Code != http.StatusOK {
-		t.Fatalf("erwartet 200, bekam %d: %s", rec.Code, rec.Body.String())
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("erwartet 204, bekam %d: %s", rec.Code, rec.Body.String())
+	}
+	if rec.Body.Len() != 0 {
+		t.Errorf("erwartet leeren Body bei 204, bekam %q", rec.Body.String())
 	}
 	if _, err := repo.Get(t.Context(), 1); err != core.ErrNotFound {
 		t.Errorf("erwartet ErrNotFound nach Delete, bekam %v", err)
