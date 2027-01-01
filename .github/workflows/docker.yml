@@ -4,8 +4,8 @@
 #   - Manuell über "Run workflow" (ergibt latest + sha-<commit>)
 #
 # Authentication läuft über das eingebaute GITHUB_TOKEN (permissions:
-# packages: write) — kein externes Secret nötig. Das Package ist privat;
-# zum Pullen einmalig: docker login ghcr.io (siehe README).
+# packages: write) — kein externes Secret nötig. Das Package ist public;
+# das Image kann ohne Login gepullt werden.
 name: Docker Image
 
 on:

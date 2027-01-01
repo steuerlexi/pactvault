@@ -40,10 +40,7 @@ git clone https://github.com/steuerlexi/pactvault.git
 cd pactvault
 cp .env.example .env      # danach PACTVAULT_PASSWORD (oder _HASH) setzen
 
-# Einmalig: Image von GHCR holen (Package ist privat → Login nötig)
-echo "$(gh auth token)" | docker login ghcr.io -u steuerlexi --password-stdin
-
-docker compose pull       # Image: ghcr.io/steuerlexi/pactvault:latest
+docker compose pull       # Image: ghcr.io/steuerlexi/pactvault:latest (öffentlich, ohne Login)
 docker compose up -d
 ```
 
