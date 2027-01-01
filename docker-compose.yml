@@ -55,4 +55,9 @@ services:
 
 volumes:
   pactvault-data:
+    # Expliziter Name: ohne das würde Compose ein projekt-präfixtes
+    # Volume (pactvault_pactvault-data) anlegen — die bestehenden Daten
+    # (Volume "pactvault-data" aus dem docker-run-Zustand) bleiben sonst
+    # verwaist.
+    name: pactvault-data
     driver: local
