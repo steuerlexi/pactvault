@@ -39,11 +39,28 @@ Requirements & Design, [`STORIES.md`](STORIES.md) für den Umsetzungsplan.
 git clone https://github.com/steuerlexi/pactvault.git
 cd pactvault
 cp .env.example .env      # danach PACTVAULT_PASSWORD (oder _HASH) setzen
-docker compose up -d --build
+
+# Einmalig: Image von GHCR holen (Package ist privat → Login nötig)
+echo "$(gh auth token)" | docker login ghcr.io -u steuerlexi --password-stdin
+
+docker compose pull       # Image: ghcr.io/steuerlexi/pactvault:latest
+docker compose up -d
 ```
 
 Die App ist danach unter **http://localhost:8080** erreichbar. Die SQLite-Daten
 liegen im benannten Volume `pactvault-data` (überlebt Updates & Neustarts).
+
+**Updates:** `docker compose pull && docker compose up -d` — das Image wird bei
+jedem Release-Tag (`v*`) automatisch von GitHub Actions gebaut und zu
+GHCR gepusht (`.github/workflows/docker.yml`). Für eine pinning auf eine
+bestimmte Version `PACTVAULT_IMAGE=ghcr.io/steuerlexi/pactvault:v1.5.0` in
+`.env` setzen.
+
+**Entwicklung (lokaler Build):**
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+```
 
 ### Konfiguration via `.env`
 
@@ -57,6 +74,7 @@ lokal). Komplette Referenz:
 | `PACTVAULT_PASSWORD_HASH` | bcrypt-Hash des Logins (bevorzugt) | — |
 | `PORT` | HTTP-Port | `8080` |
 | `PACTVAULT_DB` | SQLite-Pfad | `/data/pactvault.db` (Docker) |
+| `PACTVAULT_IMAGE` | Image-Quelle in `docker-compose.yml` | `ghcr.io/steuerlexi/pactvault:latest` |
 | `REMINDER_DAYS` | Vorlauf für Fälligkeitserinnerung | `3` |
 | `REMINDER_CANCELLATION_DAYS` | Vorlauf für Kündigungs-Deadline-Erinnerung (Vertrag mit Frist) | `14` |
 | `NOTIFY_WEBHOOK_URL` | Webhook-Notifier (optional) | — |
@@ -77,11 +95,11 @@ lokal). Komplette Referenz:
 ### Ohne Compose (`docker run`)
 
 ```bash
-docker build -t pactvault .
+docker pull ghcr.io/steuerlexi/pactvault:latest
 docker run -d --name pactvault -p 8080:8080 \
   --env-file .env \
   -v pactvault-data:/data \
-  pactvault
+  ghcr.io/steuerlexi/pactvault:latest
 ```
 
 > **Troubleshooting — Volume-Rechte:** Der Container läuft als uid 1000. Wenn

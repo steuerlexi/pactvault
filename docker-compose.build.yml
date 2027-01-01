@@ -1,0 +1,10 @@
+# Lokaler Build-Override für die Entwicklung:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+#
+# Das normale Setup zieht das fertige Image von GHCR (siehe
+# docker-compose.yml); dieser Override baut das Image zusätzlich lokal aus
+# dem Dockerfile und trackt es auf den lokalen Image-Namen.
+services:
+  pactvault:
+    build: .
