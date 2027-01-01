@@ -1,8 +1,10 @@
-version: '3.8'
-
 services:
   pactvault:
-    build: .
+    # Fertiges Image von GHCR (GitHub Container Registry). Der GitHub-Actions-
+    # Workflow (.github/workflows/docker.yml) baut bei jedem v*-Tag und per
+    # manueller Ausführung und pusht nach ghcr.io/steuerlexi/pactvault.
+    # Für einen lokalen Build: siehe docker-compose.build.yml.
+    image: ${PACTVAULT_IMAGE:-ghcr.io/steuerlexi/pactvault:latest}
     container_name: pactvault
     restart: unless-stopped
     ports:

@@ -11,7 +11,7 @@ Nachfolger der HA-Lovelace-Karte `pactpilot-card` (gleiche Domäne, ohne HA-Abh�
 | Frontend | Svelte + Vite, eingebettet via `go:embed` |
 | DB | SQLite (pure-Go-Treiber `modernc.org/sqlite`, kein CGO) |
 | Auth | Einzelnes Passwort + Session-Cookie |
-| Deploy | Docker (Multi-Stage), Daten im Volume |
+| Deploy | Docker (Multi-Stage), Images auf GHCR (`ghcr.io/steuerlexi/pactvault`), Daten im Volume |
 
 ## Architektur — Funktion vs. Konnektivität (Pflicht)
 
