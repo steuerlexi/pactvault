@@ -30,6 +30,9 @@ type Client struct {
 	tokens     oauth2.TokenSource
 	calendarID string
 	apiBase    string
+	// Reminders sind optionale Erinnerungs-Vorläufe in Minuten (REQ-112,
+	// Env CALENDAR_REMINDER_DAYS). Leer = Kalender-Defaults.
+	Reminders []int
 }
 
 // Compile-Check: Client implementiert den Port.
@@ -55,11 +58,23 @@ func NewClient(ctx context.Context, credsJSON []byte, calendarID string) (*Clien
 
 // eventPayload ist der Calendar-Event-Body (ganztägig, REQ-112).
 type eventPayload struct {
-	Summary            string        `json:"summary"`
-	Description        string        `json:"description"`
-	Start              startPayload  `json:"start"`
-	End                endPayload    `json:"end"`
-	ExtendedProperties extendedProps `json:"extendedProperties"`
+	Summary            string            `json:"summary"`
+	Description        string            `json:"description"`
+	Start              startPayload      `json:"start"`
+	End                endPayload        `json:"end"`
+	ExtendedProperties extendedProps     `json:"extendedProperties"`
+	Reminders          *remindersPayload `json:"reminders,omitempty"`
+}
+
+// remindersPayload steuert Erinnerungs-Overrides (useDefault=false).
+type remindersPayload struct {
+	UseDefault bool               `json:"useDefault"`
+	Overrides  []reminderOverride `json:"overrides"`
+}
+
+type reminderOverride struct {
+	Method  string `json:"method"`
+	Minutes int    `json:"minutes"`
 }
 
 type startPayload struct {
@@ -89,6 +104,13 @@ func (c *Client) Upsert(ctx context.Context, ev core.CalendarEvent, eventID stri
 		ExtendedProperties: extendedProps{
 			Private: map[string]string{"pactvault-key": core.CalendarKey(ev.ContractID, ev.Kind)},
 		},
+	}
+	if len(c.Reminders) > 0 {
+		overrides := make([]reminderOverride, 0, len(c.Reminders))
+		for _, minutes := range c.Reminders {
+			overrides = append(overrides, reminderOverride{Method: "email", Minutes: minutes})
+		}
+		p.Reminders = &remindersPayload{UseDefault: false, Overrides: overrides}
 	}
 	body, err := json.Marshal(p)
 	if err != nil {

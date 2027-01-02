@@ -176,3 +176,38 @@ func TestClientInvalidDate(t *testing.T) {
 		t.Error("erwartet error bei ungültigem Datum")
 	}
 }
+
+func TestClientRemindersOverride(t *testing.T) {
+	f := newFakeGoogle(t)
+	c := newTestClient(f)
+	c.Reminders = []int{0, 1440}
+	if _, err := c.Upsert(context.Background(), sampleEvent(), ""); err != nil {
+		t.Fatalf("upsert: %v", err)
+	}
+	rem, ok := f.lastBody["reminders"].(map[string]any)
+	if !ok {
+		t.Fatalf("reminders fehlt im Payload: %v", f.lastBody)
+	}
+	if useDefault, _ := rem["useDefault"].(bool); useDefault {
+		t.Error("useDefault sollte false sein")
+	}
+	overrides, _ := rem["overrides"].([]any)
+	if len(overrides) != 2 {
+		t.Fatalf("erwartet 2 Overrides, bekommen %v", overrides)
+	}
+	first, _ := overrides[0].(map[string]any)
+	if first["minutes"] != float64(0) || first["method"] != "email" {
+		t.Errorf("override[0] falsch: %v", first)
+	}
+}
+
+func TestClientNoRemindersUsesDefault(t *testing.T) {
+	f := newFakeGoogle(t)
+	c := newTestClient(f)
+	if _, err := c.Upsert(context.Background(), sampleEvent(), ""); err != nil {
+		t.Fatalf("upsert: %v", err)
+	}
+	if _, ok := f.lastBody["reminders"]; ok {
+		t.Error("reminders darf ohne Config nicht im Payload stehen")
+	}
+}

@@ -42,6 +42,23 @@ type Config struct {
 	OIDCClientSecret string
 	OIDCRedirectURI  string
 	OIDCScopes       string
+
+	// Google Kalender (Phase M, REQ-112): optional. Beide Service-Account-
+	// Quellen leer → Integration deaktiviert.
+	GoogleServiceAccountFile string
+	GoogleServiceAccountJSON string
+	// GoogleCalendarID ist der Zielkalender (Default "primary").
+	GoogleCalendarID string
+	// CalendarReminderDays sind optionale Erinnerungs-Vorläufe in Minuten
+	// (kommagetrennt, z. B. "0,1440"); leer = Kalender-Defaults.
+	CalendarReminderDays []int
+}
+
+// GoogleCalendarConfigured meldet, ob die Kalender-Integration konfiguriert
+// ist (mindestens eine Service-Account-Quelle gesetzt).
+func (c Config) GoogleCalendarConfigured() bool {
+	return strings.TrimSpace(c.GoogleServiceAccountFile) != "" ||
+		strings.TrimSpace(c.GoogleServiceAccountJSON) != ""
 }
 
 // Load liest die Konfiguration aus der Umgebung. Leere Variablen erhalten
@@ -63,6 +80,23 @@ func Load() (Config, error) {
 		OIDCClientSecret: os.Getenv("PACTVAULT_OIDC_CLIENT_SECRET"),
 		OIDCRedirectURI:  os.Getenv("PACTVAULT_OIDC_REDIRECT_URI"),
 		OIDCScopes:       os.Getenv("PACTVAULT_OIDC_SCOPES"),
+
+		GoogleServiceAccountFile: os.Getenv("GOOGLE_SERVICE_ACCOUNT_FILE"),
+		GoogleServiceAccountJSON: os.Getenv("GOOGLE_SERVICE_ACCOUNT_JSON"),
+		GoogleCalendarID:         envOr("GOOGLE_CALENDAR_ID", "primary"),
+	}
+	// Kalender-Erinnerungen (M-03): optional, kommagetrennte Minutenwerte.
+	if v := os.Getenv("CALENDAR_REMINDER_DAYS"); v != "" {
+		parts := strings.Split(v, ",")
+		days := make([]int, 0, len(parts))
+		for _, p := range parts {
+			n, err := strconv.Atoi(strings.TrimSpace(p))
+			if err != nil || n < 0 {
+				return Config{}, fmt.Errorf("CALENDAR_REMINDER_DAYS ungültig: %q", v)
+			}
+			days = append(days, n)
+		}
+		c.CalendarReminderDays = days
 	}
 	if v := os.Getenv("REMINDER_DAYS"); v != "" {
 		n, err := strconv.Atoi(v)
