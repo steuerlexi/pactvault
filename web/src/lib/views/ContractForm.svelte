@@ -5,7 +5,7 @@
 	// Details werden mit dem MarkdownEditor (Live-Vorschau) erfasst.
 	import { api } from '../api.js'
 	import { navigate } from '../router.js'
-	import { formatAttrValue, formatDate, cancellationDeadline } from '../format.js'
+	import { formatAttrValue, formatDate, cancellationDeadline, formatFileSize } from '../format.js'
 	import Icon from '../components/Icon.svelte'
 	import IconPicker from '../components/IconPicker.svelte'
 	import MarkdownEditor from '../components/MarkdownEditor.svelte'
@@ -47,6 +47,86 @@
 	// Duplikat-Hinweis (aus I-02, jetzt hier im Editier-View): andere aktive
 	// Verträge mit mindestens gleichem Attribut.
 	let duplicates = $state([])
+
+	// ---- Dateianhänge (Phase N, REQ-119) ----
+	let attachments = $state([]) // gespeicherte Anhänge des aktuellen Vertrags
+	let selectedFiles = $state([]) // im Datei-Input gewählt, noch nicht hochgeladen
+	let uploading = $state(false)
+	// ID eines gerade angelegten Vertrags (Route ist noch /contract/new,
+	// bis navigiert wird). Damit werden hochgeladen/aktualisiert, ohne dass
+	// ein zweiter Speichern-Klick einen Duplikat-Vertrag anlegt.
+	let createdId = $state(null)
+	const effectiveId = $derived(id || createdId)
+
+	function resetAttachmentState() {
+		attachments = []
+		selectedFiles = []
+		uploading = false
+	}
+
+	async function refreshAttachments() {
+		if (!effectiveId) {
+			attachments = []
+			return
+		}
+		try {
+			const res = await api.listAttachments(effectiveId)
+			attachments = (res && res.attachments) || []
+		} catch {
+			attachments = []
+		}
+	}
+
+	function onFilePick(e) {
+		selectedFiles = Array.from(e.target.files || [])
+		e.target.value = '' // Input zurücksetzen (selbe Datei wählbar)
+	}
+
+	// Lädt die gewählten Dateien hoch; liefert true bei vollständigem Erfolg.
+	async function uploadTo(contractId, files) {
+		uploading = true
+		error = ''
+		const failed = []
+		for (const f of files) {
+			try {
+				await api.uploadAttachment(contractId, f)
+			} catch (err) {
+				failed.push(`${f.name}: ${err.message}`)
+			}
+		}
+		uploading = false
+		if (failed.length > 0) {
+			error = `Upload fehlgeschlagen — ${failed.join('; ')}`
+			return false
+		}
+		await refreshAttachments()
+		return true
+	}
+
+	async function uploadSelected() {
+		if (selectedFiles.length === 0 || !effectiveId) return
+		const files = selectedFiles
+		const ok = await uploadTo(effectiveId, files)
+		if (ok) selectedFiles = []
+	}
+
+	async function removeAttachment(a) {
+		if (!confirm(`„${a.filename}“ wirklich löschen?`)) return
+		try {
+			await api.deleteAttachment(a.id)
+			attachments = attachments.filter((x) => x.id !== a.id)
+		} catch (err) {
+			error = err.message
+		}
+	}
+
+	async function download(a) {
+		try {
+			await api.downloadAttachment(a.id, a.filename)
+		} catch (err) {
+			error = err.message
+		}
+	}
 
 	function addAttr() {
 		form.attributes.push({ key: '', type: 'text', value: '' })
@@ -91,6 +171,8 @@
 			loading = true
 			error = ''
 			duplicates = []
+			resetAttachmentState()
+			createdId = null
 			try {
 				categories = (await api.listCategories()) || []
 				// Bekannte Attribut-Schlüssel für Auto-Vervollständigung sammeln.
@@ -120,6 +202,13 @@
 						details: c.details || '',
 						status: c.status || 'active',
 						attributes: (c.attributes || []).map((a) => ({ ...a })),
+					}
+					// Anhänge (Phase N): Liste des Vertrags laden.
+					try {
+						const res = await api.listAttachments(currentId)
+						if (!cancelled) attachments = (res && res.attachments) || []
+					} catch {
+						if (!cancelled) attachments = []
 					}
 					// Duplikat-Hinweis (andere aktive Verträge mit gleichem Attribut).
 					try {
@@ -174,14 +263,26 @@
 					(a) => a.key.trim() !== '' || a.value.trim() !== ''
 				),
 			}
-			if (id) {
-				await api.updateContract(id, payload)
+			// effectiveId: Route-ID oder die ID eines gerade angelegten Vertrags
+			// (dann aktualisieren statt einen zweiten Vertrag anzulegen).
+			if (effectiveId) {
+				await api.updateContract(effectiveId, payload)
 				// Direkt editierbarer View: nach dem Speichern auf dem Formular
 				// bleiben (kurzes Feedback), nicht navigieren.
 				justSaved = true
 				setTimeout(() => (justSaved = false), 2000)
 			} else {
 				const created = await api.createContract(payload)
+				createdId = created.id
+				// Vorher gewählte Dateien (REQ-119): jetzt da die ID existiert,
+				// automatisch hochladen. Fehlt der Upload, bleiben wir stehen —
+				// der Vertrag ist gespeichert, der Nutzer kann es wiederholen.
+				if (selectedFiles.length > 0) {
+					const files = selectedFiles
+					const ok = await uploadTo(created.id, files)
+					if (!ok) return
+					selectedFiles = []
+				}
 				navigate('/contract/' + created.id)
 			}
 		} catch (err) {
@@ -427,13 +528,84 @@
 				<MarkdownEditor bind:value={form.details} />
 			</div>
 
+			<div class="attach-field">
+				<span class="attach-title">📎 Anhänge</span>
+				{#if !effectiveId}
+					<p class="muted small attach-hint">
+						Erst speichern, dann Anhänge anhängen. Bereits gewählte Dateien werden
+						nach dem Speichern automatisch hochgeladen.
+					</p>
+				{/if}
+
+				{#if attachments.length > 0}
+					<ul class="attach-list">
+						{#each attachments as a (a.id)}
+							<li class="attach-row">
+								<span class="attach-name" title={a.filename}>📎 {a.filename}</span>
+								<span class="muted small">{formatFileSize(a.size)}</span>
+								<button
+									type="button"
+									class="attach-btn"
+									onclick={() => download(a)}
+									title="Herunterladen"
+								>
+									⬇
+								</button>
+								<button
+									type="button"
+									class="attach-btn attach-del"
+									onclick={() => removeAttachment(a)}
+									title="Löschen"
+								>
+									×
+								</button>
+							</li>
+						{/each}
+					</ul>
+				{/if}
+
+				<div class="attach-upload">
+					<input type="file" multiple onchange={onFilePick} />
+					{#if selectedFiles.length > 0}
+						<span class="muted small attach-selected">
+							{#if effectiveId}
+								Gewählt: {selectedFiles.map((f) => f.name).join(', ')}
+							{:else}
+								Wird nach dem Speichern hochgeladen:
+								{selectedFiles.map((f) => f.name).join(', ')}
+							{/if}
+						</span>
+					{/if}
+					{#if effectiveId}
+						<button
+							type="button"
+							class="attach-upload-btn"
+							onclick={uploadSelected}
+							disabled={uploading || selectedFiles.length === 0}
+						>
+							{uploading ? 'Lädt hoch …' : 'Hochladen'}
+						</button>
+					{:else}
+						<button type="button" class="attach-upload-btn" disabled title="Erst speichern">
+							Hochladen
+						</button>
+					{/if}
+				</div>
+			</div>
+
 			{#if error}
 				<p class="error">{error}</p>
 			{/if}
 
 			<div class="actions">
 				<button type="submit" disabled={submitting}>
-					{submitting ? 'Speichert …' : justSaved ? '✓ Gespeichert' : id ? 'Aktualisieren' : 'Anlegen'}
+					{submitting
+						? 'Speichert …'
+						: justSaved
+							? '✓ Gespeichert'
+							: effectiveId
+								? 'Aktualisieren'
+								: 'Anlegen'}
 				</button>
 				<button type="button" onclick={cancel} disabled={submitting}>Abbrechen</button>
 			</div>
@@ -700,5 +872,88 @@
 	}
 	.dup-contracts a:hover {
 		text-decoration: underline;
+	}
+	/* ---- Anhänge (Phase N, REQ-119) ---- */
+	.attach-field {
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+	}
+	.attach-title {
+		font-size: 0.9rem;
+		color: var(--muted);
+	}
+	.attach-hint {
+		margin: 0;
+	}
+	.attach-list {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 0.35rem;
+	}
+	.attach-row {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		padding: 0.4rem 0.6rem;
+		border-radius: 8px;
+		border: 1px solid var(--border);
+		background: var(--card);
+	}
+	.attach-name {
+		flex: 1;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-size: 0.9rem;
+	}
+	.attach-btn {
+		border: none;
+		background: transparent;
+		color: var(--accent);
+		font-size: 1rem;
+		line-height: 1;
+		cursor: pointer;
+		padding: 0.2rem 0.45rem;
+		border-radius: 6px;
+		flex-shrink: 0;
+	}
+	.attach-btn:hover {
+		background: rgba(0, 0, 0, 0.06);
+	}
+	.attach-del {
+		color: var(--danger);
+		font-size: 1.2rem;
+	}
+	.attach-upload {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		flex-wrap: wrap;
+	}
+	.attach-upload input[type='file'] {
+		font-size: 0.85rem;
+		padding: 0.3rem;
+		max-width: 100%;
+	}
+	.attach-selected {
+		flex-basis: 100%;
+	}
+	.attach-upload-btn {
+		padding: 0.4rem 0.8rem;
+		border-radius: 8px;
+		border: 1px dashed var(--border);
+		background: transparent;
+		color: var(--accent);
+		cursor: pointer;
+		font-size: 0.9rem;
+	}
+	.attach-upload-btn:disabled {
+		opacity: 0.5;
+		cursor: default;
 	}
 </style>

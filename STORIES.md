@@ -99,7 +99,7 @@ Jede Story = eigener Branch `feature/<id>-<slug>`, **Tests zuerst**, QA-Gate vor
 |----|-------|--------|--------------|
 | N-01 | Core: Attachment-Modell + SQLite-Repo | Erledigt | — |
 | N-02 | FileStore + HTTP-Endpoints + Kaskade | Erledigt | N-01 |
-| N-03 | Frontend (Formular + Badge) + Doku | Geplant | N-02 |
+| N-03 | Frontend (Formular + Badge) + Doku | Erledigt | N-02 |
 
 ## Parallelsierung
 - Nach **A-02** können A-03 und A-04 parallel laufen (unterschiedliche Dateien).

@@ -1,7 +1,7 @@
 // Tests für die puren Formatierungs-Helfer (node --test).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { cancellationDeadline } from './format.js'
+import { cancellationDeadline, formatFileSize } from './format.js'
 
 test('cancellationDeadline: ohne Frist → null', () => {
 	assert.equal(cancellationDeadline('2026-06-15', 0), null)
@@ -31,4 +31,14 @@ test('cancellationDeadline: Schaltjahr (31.03.2024 − 1 Monat = 02.03.2024)', (
 test('cancellationDeadline: Jahres-Übertrag (15.02. − 3 Monate = 15.11. des Vorjahres)', () => {
 	const d = cancellationDeadline('2026-02-15', 3)
 	assert.equal(d.toISOString().slice(0, 10), '2025-11-15')
+})
+
+test('formatFileSize: Bytes, KB und MB (deutsch, Komma)', () => {
+	assert.equal(formatFileSize(512), '512 B')
+	assert.equal(formatFileSize(1024), '1 KB')
+	assert.equal(formatFileSize(1536), '2 KB') // 1,5 → rundet auf 2
+	assert.equal(formatFileSize(1024 * 1024), '1,0 MB')
+	assert.equal(formatFileSize(Math.round(2.5 * 1024 * 1024)), '2,5 MB')
+	assert.equal(formatFileSize(null), '')
+	assert.equal(formatFileSize(undefined), '')
 })

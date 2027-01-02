@@ -32,6 +32,11 @@
 	<span class="body">
 		<span class="top">
 			<span class="name">{contract.name}</span>
+			{#if contract.attachment_count > 0}
+				<span class="attach-badge" title={`${contract.attachment_count} Anhang/Anhänge`}>
+					📎 {contract.attachment_count}
+				</span>
+			{/if}
 			<span class="status {contract.status}">{statusLabel(contract.status)}</span>
 		</span>
 		{#if contract.provider}
@@ -105,6 +110,13 @@
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
+	}
+	/* 📎-Badge (Phase N): Anhang-Zahl, dezent neben dem Namen. */
+	.attach-badge {
+		font-size: 0.75rem;
+		color: var(--muted);
+		flex-shrink: 0;
+		white-space: nowrap;
 	}
 	.provider {
 		color: var(--muted);

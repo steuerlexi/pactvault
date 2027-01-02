@@ -16,6 +16,7 @@ als eigenständige Docker-Anwendung ohne HA-Abhängigkeit.
 - 💰 Summary-Leiste: aktive/gekündigte Zähler + **Monats-Gesamtkosten** (Zyklus-normiert)
 - 🔔 Fälligkeitserinnerungen via Webhook / Telegram
 - 📅 **Google Kalender Integration**: Zahlungen + Kündigungs-Deadlines als Kalender-Events (Service Account, auto + manuell)
+- 📎 **Dateianhänge** an Verträgen (z. B. Vertrags-PDF): hochladen, herunterladen, löschen — Dateien liegen im Daten-Volume
 - 📊 Statistiken: Monatskosten, pro Kategorie, Trend
 - 📥 Import/Export als CSV & JSON
 - 🔐 Einzelner Login (Passwort + Session) — optional zusätzlich **OIDC-Login**
@@ -92,6 +93,7 @@ lokal). Komplette Referenz:
 | `GOOGLE_SERVICE_ACCOUNT_FILE` / `GOOGLE_SERVICE_ACCOUNT_JSON` | Google Kalender: Service-Account-Schlüssel (leer = aus) | — |
 | `GOOGLE_CALENDAR_ID` | Google Kalender: Zielkalender-ID | `primary` |
 | `CALENDAR_REMINDER_DAYS` | Google Kalender: Erinnerungen in Minuten (kommagetrennt) | Kalender-Defaults |
+| `PACTVAULT_MAX_UPLOAD_MB` | Dateianhänge: Größen-Limit pro Datei (MB) | `25` |
 
 👉 Schritt-für-Schritt-Anleitung: [`docs/guide/google-calendar.md`](docs/guide/google-calendar.md)
 
@@ -111,6 +113,21 @@ docker run -d --name pactvault -p 8080:8080 \
 > älteren Image, oder manuelle DB-Kopien mit `docker cp` (läuft als root).
 > Einmalig berechtigen:
 > `docker run --rm -v pactvault-data:/data alpine chown -R 1000:1000 /data`
+
+## Dateianhänge
+
+Verträge haben einen Abschnitt **📎 Anhänge** (im Vertrag direkt beim
+Bearbeiten): Dateien hochladen, herunterladen und löschen — ideal für
+Vertrags-PDFs, Angebote oder Fotos.
+
+- **Max. 20 Anhänge** pro Vertrag, **max. 25 MB** pro Datei (adjustierbar via
+  `PACTVAULT_MAX_UPLOAD_MB`). Alle Dateitypen erlaubt.
+- Dateien liegen **im Daten-Volume** unter `/data/attachments/` (neben der
+  SQLite-DB) — ein Volume-Backup sichert damit DB *und* Anhänge. Der
+  JSON/CSV-Export enthält die Dateien **nicht** (nur die Metadaten der
+  Verträge bleiben erhalten).
+- Beim **Löschen eines Vertrags** werden seine Anhänge automatisch mit
+  entfernt. Auf der Kachel zeigt ein 📎-Badge, wie viele Anhänge vorhanden sind.
 
 ## Entwicklung
 

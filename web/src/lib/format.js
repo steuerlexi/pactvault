@@ -93,3 +93,14 @@ export function cancellationDeadline(nextPayment, months) {
 		Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - months, d.getUTCDate())
 	)
 }
+
+/**
+ * Dateigrößelesung für Anhänge (Phase N): B / KB / MB, deutscher Komma-
+ * Strich. KB ohne Nachkommastelle, MB mit einer. null/undefined → "".
+ */
+export function formatFileSize(bytes) {
+	if (bytes == null) return ''
+	if (bytes < 1024) return `${bytes} B`
+	if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`
+	return `${(bytes / (1024 * 1024)).toFixed(1).replace('.', ',')} MB`
+}

@@ -60,12 +60,18 @@ export function setServerUrl(raw) {
 /**
  * Führt einen API-Request aus und liefert geparstes JSON (oder null).
  * Wirft bei !res.ok eine Error mit .status und .message.
+ * `body` kann JSON-Wert (wird stringify + Content-Type gesetzt) oder
+ * FormData sein (Browser setzt Content-Type inkl. Boundary automatisch).
  */
 async function request(method, path, body) {
 	const opts = { method, credentials: 'include', headers: {} }
 	if (body !== undefined) {
-		opts.headers['Content-Type'] = 'application/json'
-		opts.body = JSON.stringify(body)
+		if (typeof FormData !== 'undefined' && body instanceof FormData) {
+			opts.body = body
+		} else {
+			opts.headers['Content-Type'] = 'application/json'
+			opts.body = JSON.stringify(body)
+		}
 	}
 	const token = getToken()
 	if (token) opts.headers['Authorization'] = 'Bearer ' + token
@@ -84,6 +90,57 @@ async function request(method, path, body) {
 		throw err
 	}
 	return data
+}
+
+/**
+ * Lädt einen Anhang herunter und löst den Browser-Download aus.
+ * Holt die Datei per fetch (Cookie ODER Token-Header — wie im Rest der
+ * API, wichtig für die Android-WebView), dann Blob-Download mit dem
+ * Originalnamen aus der Content-Disposition.
+ */
+async function downloadAttachment(id, fallbackName) {
+	const headers = {}
+	const token = getToken()
+	if (token) headers['Authorization'] = 'Bearer ' + token
+	const res = await fetch(getBase() + `/attachments/${id}`, {
+		credentials: 'include',
+		headers,
+	})
+	if (!res.ok) {
+		let msg = res.statusText || 'Download fehlgeschlagen'
+		try {
+			const d = await res.json()
+			if (d && d.error) msg = d.error
+		} catch {
+			/* Body war kein JSON */
+		}
+		const err = new Error(msg)
+		err.status = res.status
+		throw err
+	}
+	// Filename: filename* (RFC 5987, UTF-8) hat Vorrang vor filename="…".
+	let name = fallbackName || 'download'
+	const cd = res.headers.get('content-disposition') || ''
+	const star = /filename\*=UTF-8''([^;]+)/i.exec(cd)
+	const plain = /filename="([^"]+)"/i.exec(cd)
+	if (star) {
+		try {
+			name = decodeURIComponent(star[1])
+		} catch {
+			/* ungültig → Fallback behalten */
+		}
+	} else if (plain) {
+		name = plain[1]
+	}
+	const blob = await res.blob()
+	const url = URL.createObjectURL(blob)
+	const a = document.createElement('a')
+	a.href = url
+	a.download = name
+	document.body.appendChild(a)
+	a.click()
+	a.remove()
+	setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
 export const api = {
@@ -119,6 +176,16 @@ export const api = {
 	// ---- Google Kalender (Phase M) ----
 	calendarStatus: () => request('GET', '/calendar/status'),
 	calendarSync: () => request('POST', '/calendar/sync'),
+
+	// ---- Dateianhänge (Phase N) ----
+	listAttachments: (contractId) => request('GET', `/contracts/${contractId}/attachments`),
+	uploadAttachment: (contractId, file) => {
+		const fd = new FormData()
+		fd.append('file', file)
+		return request('POST', `/contracts/${contractId}/attachments`, fd)
+	},
+	deleteAttachment: (id) => request('DELETE', `/attachments/${id}`),
+	downloadAttachment,
 }
 
 export default api
