@@ -54,6 +54,11 @@ CREATE TABLE IF NOT EXISTS categories (
     icon  TEXT NOT NULL DEFAULT '',
     color TEXT NOT NULL DEFAULT ''
 );
+CREATE TABLE IF NOT EXISTS calendar_sync (
+    key       TEXT PRIMARY KEY,
+    event_id  TEXT NOT NULL,
+    signature TEXT NOT NULL DEFAULT ''
+);
 `
 	if _, err := db.Exec(schema); err != nil {
 		return err
