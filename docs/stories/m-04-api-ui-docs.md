@@ -1,6 +1,6 @@
 # Story M-04 — API, Settings-UI, Deployment-Doku
 
-Status: Geplant
+Status: Erledigt
 Traceability: REQ-113, REQ-114 → Design §22 (Frontend, API)
 
 ## Definition

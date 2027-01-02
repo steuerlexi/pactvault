@@ -127,6 +127,7 @@ func (s *Server) handleCreateContract(w http.ResponseWriter, r *http.Request) {
 		writeCoreError(w, err)
 		return
 	}
+	s.triggerCalendarSync() // Best Effort, async (REQ-113)
 	writeJSON(w, http.StatusCreated, created)
 }
 
@@ -161,6 +162,7 @@ func (s *Server) handleUpdateContract(w http.ResponseWriter, r *http.Request) {
 		writeCoreError(w, err)
 		return
 	}
+	s.triggerCalendarSync() // Best Effort, async (REQ-113)
 	writeJSON(w, http.StatusOK, updated)
 }
 
@@ -179,6 +181,7 @@ func (s *Server) handleDeleteContract(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "löschen fehlgeschlagen")
 		return
 	}
+	s.triggerCalendarSync()             // Best Effort, async (REQ-113)
 	w.WriteHeader(http.StatusNoContent) // design §6: DELETE → 204, kein Body
 }
 

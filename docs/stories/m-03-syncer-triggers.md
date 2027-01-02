@@ -1,6 +1,6 @@
 # Story M-03 — CalendarSyncer + Trigger + Config
 
-Status: Geplant
+Status: Erledigt
 Traceability: REQ-113 → Design §22 (Syncer, Config)
 
 ## Definition
