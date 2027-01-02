@@ -3,6 +3,7 @@ package httpapi
 import (
 	"encoding/json"
 	"errors"
+	"log"
 	"net/http"
 	"strconv"
 	"time"
@@ -19,6 +20,13 @@ func parseID(r *http.Request) (int64, bool) {
 	return id, true
 }
 
+// contractListItem erweitert einen Contract um die Anhang-Zahl (REQ-119
+// 📎-Badge). Einbindung: Embedded-Struct → Felder bleiben flach im JSON.
+type contractListItem struct {
+	core.Contract
+	AttachmentCount int `json:"attachment_count"`
+}
+
 // handleListContracts liefert die Contract-Liste mit Filtern (REQ-012..014).
 func (s *Server) handleListContracts(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
@@ -28,7 +36,31 @@ func (s *Server) handleListContracts(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "Liste fehlgeschlagen")
 		return
 	}
-	writeJSON(w, http.StatusOK, list)
+	writeJSON(w, http.StatusOK, s.withAttachmentCounts(r, list))
+}
+
+// withAttachmentCounts hängt die Anhang-Zähler an (ein GROUP BY, kein
+// n+1 — REQ-119). Ohne AttachmentRepo (Deps nicht gesetzt) oder bei
+// Abfragefehler liefern wir 0 — das Badge ist dekorativ und sabotiert
+// die Liste nie.
+func (s *Server) withAttachmentCounts(r *http.Request, list []core.Contract) []contractListItem {
+	out := make([]contractListItem, 0, len(list))
+	counts := map[int64]int{}
+	if s.deps.Attachments != nil && len(list) > 0 {
+		ids := make([]int64, 0, len(list))
+		for _, c := range list {
+			ids = append(ids, c.ID)
+		}
+		if m, err := s.deps.Attachments.CountsByContract(r.Context(), ids); err == nil {
+			counts = m
+		} else {
+			log.Printf("contracts: anhang-zähler: %v", err)
+		}
+	}
+	for _, c := range list {
+		out = append(out, contractListItem{Contract: c, AttachmentCount: counts[c.ID]})
+	}
+	return out
 }
 
 // handleGetContract liefert einen einzelnen Contract (REQ-002).
@@ -181,8 +213,28 @@ func (s *Server) handleDeleteContract(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "löschen fehlgeschlagen")
 		return
 	}
+	s.cascadeDeleteAttachments(r, id)   // Kaskade: Anhänge mit weg (REQ-118)
 	s.triggerCalendarSync()             // Best Effort, async (REQ-113)
 	w.WriteHeader(http.StatusNoContent) // design §6: DELETE → 204, kein Body
+}
+
+// cascadeDeleteAttachments räumt die Anhänge eines gelöschten Vertrags
+// aus Repo und FileStore ab (REQ-118). Fehler werden geloggt, der
+// Vertrags-Delete schlägt dadurch nie fehl.
+func (s *Server) cascadeDeleteAttachments(r *http.Request, contractID int64) {
+	if s.deps.Attachments == nil || s.deps.Files == nil {
+		return
+	}
+	deleted, err := s.deps.Attachments.DeleteByContract(r.Context(), contractID)
+	if err != nil {
+		log.Printf("contracts: anhang-kaskade für Vertrag %d: %v", contractID, err)
+		return
+	}
+	for _, a := range deleted {
+		if err := s.deps.Files.Delete(r.Context(), a.StoredName); err != nil {
+			log.Printf("contracts: Anhang-Datei %s nicht gelöscht: %v", a.StoredName, err)
+		}
+	}
 }
 
 // writeCoreError mappt core-Fehler auf HTTP-Status.

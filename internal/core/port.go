@@ -82,6 +82,9 @@ type AttachmentRepo interface {
 	// DeleteByContract entfernt alle Anhänge eines Vertrags (Kaskade,
 	// REQ-118) und liefert ihre Metadaten (für das Aufräumen im FileStore).
 	DeleteByContract(ctx context.Context, contractID int64) ([]Attachment, error)
+	// CountsByContract liefert pro übergebener Vertrags-ID die Anzahl
+	// Anhänge (ein GROUP BY statt n+1 — REQ-119 Badge).
+	CountsByContract(ctx context.Context, contractIDs []int64) (map[int64]int, error)
 }
 
 // FileStore persistiert Anhang-Dateien außerhalb der DB (REQ-116).

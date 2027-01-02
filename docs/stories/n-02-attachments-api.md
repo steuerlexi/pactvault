@@ -1,6 +1,6 @@
 # Story N-02 — FileStore + HTTP-Endpoints
 
-Status: Geplant
+Status: Erledigt
 Traceability: REQ-116, REQ-117, REQ-118 → Design §23 (FileStore, HTTP)
 
 ## Definition
