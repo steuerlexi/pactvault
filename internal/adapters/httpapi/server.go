@@ -24,6 +24,10 @@ type Deps struct {
 	// CalendarSync ist der optionale Kalender-Sync (Phase M, REQ-113).
 	// Nil oder nicht konfiguriert → Kalender-Routen liefern 503.
 	CalendarSync CalendarSyncer
+	// Dateianhänge (Phase N, REQ-117). Nil → Anhang-Routen liefern 503.
+	Attachments core.AttachmentRepo
+	Files       core.FileStore
+	MaxUploadMB int
 }
 
 // Server bündelt Abhängigkeiten und baut den Route-Handler.
@@ -88,6 +92,12 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("DELETE /api/contracts/{id}", s.requireAuth(http.HandlerFunc(s.handleDeleteContract)))
 	mux.Handle("GET /api/contracts/{id}/duplicates", s.requireAuth(http.HandlerFunc(s.handleContractDuplicates)))
 	mux.Handle("GET /api/duplicates", s.requireAuth(http.HandlerFunc(s.handleDuplicateGroups)))
+
+	// Dateianhänge (Phase N, REQ-117)
+	mux.Handle("GET /api/contracts/{id}/attachments", s.requireAuth(http.HandlerFunc(s.handleListAttachments)))
+	mux.Handle("POST /api/contracts/{id}/attachments", s.requireAuth(http.HandlerFunc(s.handleUploadAttachment)))
+	mux.Handle("GET /api/attachments/{id}", s.requireAuth(http.HandlerFunc(s.handleDownloadAttachment)))
+	mux.Handle("DELETE /api/attachments/{id}", s.requireAuth(http.HandlerFunc(s.handleDeleteAttachment)))
 
 	// Import/Export
 	mux.Handle("GET /api/contracts/export.csv", s.requireAuth(http.HandlerFunc(s.handleExportCSV)))

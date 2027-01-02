@@ -516,6 +516,23 @@ func (f *FakeAttachmentRepo) DeleteByContract(_ context.Context, contractID int6
 	return out, nil
 }
 
+// CountsByContract zählt die Anhänge je Vertrags-ID (ein Pass, kein n+1).
+func (f *FakeAttachmentRepo) CountsByContract(_ context.Context, contractIDs []int64) (map[int64]int, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.Err != nil {
+		return nil, f.Err
+	}
+	out := map[int64]int{}
+	for _, id := range contractIDs {
+		out[id] = 0
+	}
+	for _, a := range f.attachments {
+		out[a.ContractID]++
+	}
+	return out, nil
+}
+
 // FakeFileStore ist ein In-Memory-FileStore (Map StoredName → Bytes).
 type FakeFileStore struct {
 	mu    sync.Mutex

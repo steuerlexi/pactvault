@@ -16,6 +16,7 @@ import (
 	"github.com/steuerlexi/pactvault/internal/adapters/calendar"
 	"github.com/steuerlexi/pactvault/internal/adapters/clock"
 	"github.com/steuerlexi/pactvault/internal/adapters/config"
+	"github.com/steuerlexi/pactvault/internal/adapters/files"
 	"github.com/steuerlexi/pactvault/internal/adapters/gcal"
 	"github.com/steuerlexi/pactvault/internal/adapters/httpapi"
 	"github.com/steuerlexi/pactvault/internal/adapters/notify"
@@ -53,6 +54,11 @@ func main() {
 	// Repositories für später (auch für Scheduler)
 	contractRepo := sqlite.NewContractRepo(db)
 	categoryRepo := sqlite.NewCategoryRepo(db)
+	attachmentRepo := sqlite.NewAttachmentRepo(db)
+
+	// Anhang-Dateien neben der DB ablegen (Container: /data/attachments/,
+	// REQ-116) — Backup des Volumes sichert damit DB + Dateien.
+	fileStore := files.NewFileStore(filepath.Join(filepath.Dir(cfg.DBPath), "attachments"))
 
 	// Notifier initialisieren (optional, nur wenn Config gesetzt)
 	var notifiers []core.Notifier
@@ -112,8 +118,11 @@ func main() {
 	}
 
 	deps := httpapi.Deps{
-		Contracts:  contractRepo,
-		Categories: categoryRepo,
+		Contracts:   contractRepo,
+		Categories:  categoryRepo,
+		Attachments: attachmentRepo,
+		Files:       fileStore,
+		MaxUploadMB: cfg.MaxUploadMB,
 	}
 	if calendarSyncer != nil {
 		deps.CalendarSync = calendarSyncer

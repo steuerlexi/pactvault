@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/steuerlexi/pactvault/internal/core"
@@ -107,6 +108,37 @@ func (r *AttachmentRepo) Delete(ctx context.Context, id int64) error {
 		return core.ErrNotFound
 	}
 	return nil
+}
+
+// CountsByContract zählt die Anhänge je Vertrags-ID in einem Query
+// (GROUP BY — kein n+1, REQ-119).
+func (r *AttachmentRepo) CountsByContract(ctx context.Context, contractIDs []int64) (map[int64]int, error) {
+	out := map[int64]int{}
+	if len(contractIDs) == 0 {
+		return out, nil
+	}
+	placeholders := make([]string, len(contractIDs))
+	args := make([]any, len(contractIDs))
+	for i, id := range contractIDs {
+		placeholders[i] = "?"
+		args[i] = id
+	}
+	rows, err := r.db.QueryContext(ctx,
+		`SELECT contract_id, COUNT(*) FROM attachments WHERE contract_id IN (`+
+			strings.Join(placeholders, ",")+`) GROUP BY contract_id`, args...)
+	if err != nil {
+		return nil, fmt.Errorf("count attachments: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id int64
+		var n int
+		if err := rows.Scan(&id, &n); err != nil {
+			return nil, err
+		}
+		out[id] = n
+	}
+	return out, rows.Err()
 }
 
 // DeleteByContract entfernt alle Anhänge eines Vertrags (Kaskade, REQ-118)
