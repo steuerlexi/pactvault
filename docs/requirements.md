@@ -150,3 +150,13 @@ Jedes Requirement hat eine ID für Traceability (→ `docs/design.md`, `STORIES.
 |----|------|-------------|
 | REQ-108 | M | `GET /api/duplicates` gruppiert **alle aktiven** Verträge nach geteilten Attributen — gleiche Matching-Regeln wie REQ-095 (Schlüssel case-insensitiv; Wert typsensitiv normalisiert: text case-insensitiv, number als Zahl, datum exakt; Typ muss übereinstimmen). Gruppen mit weniger als 2 Contracts entfallen; determinierte Sortierung (Schlüssel → Typ → normalisierter Wert → Contract-ID). |
 | REQ-109 | M | Frontend: Nav-Punkt „Duplikate" zeigt die Gruppen (Attribut + Contracts mit Link in den Editier-View); leerer Zustand bei keinen Duplikaten. Der bestehende Pro-Vertrag-Hinweis (REQ-095) bleibt unverändert. |
+
+## 18. Google Kalender Integration (Phase M)
+
+| ID | Prio | Requirement |
+|----|------|-------------|
+| REQ-110 | M | Pure Core-Logik: pro **aktivem** Vertrag mit `next_payment` genau ein Zahlungs-Event (Ganztags-Event am `next_payment`-Datum) und — falls `notice_months` gesetzt — ein Kündigungs-Event an der Deadline (REQ-105). Gekündigte Verträge und Termine ohne Datum werden übersprungen. Determinierte Reihenfolge (Datum → Contract-ID). |
+| REQ-111 | M | Idempotente Reconciliation: Mapping (Contract-ID + Event-Art) → Google-Event-ID. Vergleich Soll-Ist ergibt `{Create, Update, Delete}`-Operationen; ein wiederholter Sync dupliziert nichts und behält Event-IDs (und damit Kalender-Erinnerungen). |
+| REQ-112 | M | Google-Adapter über Service Account (Env `GOOGLE_SERVICE_ACCOUNT_FILE` als JSON-Datei-Pfad oder `GOOGLE_SERVICE_ACCOUNT_JSON` inline; `GOOGLE_CALENDAR_ID`, Default `primary`; leer = Integration deaktiviert). Nur ausgehende Schreibzugriffe; Events sind ganztägig (Titel/Description nach Design §22). |
+| REQ-113 | M | Sync-Trigger: (a) stündlicher Scheduler-Hook, (b) bei Vertrags-Create/Update/Delete ein asynchroner Best-Effort-Sync, (c) manuell `POST /api/calendar/sync` (authentifiziert, liefert Sync-Ergebnis). Fehler werden geloggt, sabotieren nie den API-Request. |
+| REQ-114 | M | Frontend: Abschnitt „Google Kalender" in den Einstellungen — Status (konfiguriert ja/nein, letzter Sync-Zeitpunkt + Ergebnis), Button „Jetzt synchronisieren", kurze Einrichtungs-Anleitung (Service Account + Kalender freigeben). |
