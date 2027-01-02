@@ -97,7 +97,7 @@ Jede Story = eigener Branch `feature/<id>-<slug>`, **Tests zuerst**, QA-Gate vor
 ### Phase N — Dateianhänge
 | ID | Titel | Status | Abhängig von |
 |----|-------|--------|--------------|
-| N-01 | Core: Attachment-Modell + SQLite-Repo | Geplant | — |
+| N-01 | Core: Attachment-Modell + SQLite-Repo | Erledigt | — |
 | N-02 | FileStore + HTTP-Endpoints + Kaskade | Geplant | N-01 |
 | N-03 | Frontend (Formular + Badge) + Doku | Geplant | N-02 |
 

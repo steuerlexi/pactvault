@@ -3,8 +3,10 @@
 package fakes
 
 import (
+	"bytes"
 	"context"
 	"fmt"
+	"io"
 	"sort"
 	"strings"
 	"sync"
@@ -407,4 +409,172 @@ func (f *FakeCalendarMappingRepo) Delete(_ context.Context, key string) error {
 	}
 	delete(f.m, key)
 	return nil
+}
+
+// Compile-Checks: Anhang-Fakes implementieren die Ports (N-01).
+var (
+	_ core.AttachmentRepo = (*FakeAttachmentRepo)(nil)
+	_ core.FileStore      = (*FakeFileStore)(nil)
+)
+
+// FakeAttachmentRepo ist ein In-Memory-AttachmentRepo.
+type FakeAttachmentRepo struct {
+	mu          sync.Mutex
+	attachments map[int64]core.Attachment
+	nextID      int64
+	Err         error
+}
+
+// NewFakeAttachmentRepo erzeugt ein leeres Repo.
+func NewFakeAttachmentRepo() *FakeAttachmentRepo {
+	return &FakeAttachmentRepo{attachments: map[int64]core.Attachment{}, nextID: 1}
+}
+
+// ListByContract liefert die Anhänge eines Vertrags, sortiert nach ID.
+func (f *FakeAttachmentRepo) ListByContract(_ context.Context, contractID int64) ([]core.Attachment, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.Err != nil {
+		return nil, f.Err
+	}
+	var out []core.Attachment
+	for _, a := range f.attachments {
+		if a.ContractID == contractID {
+			out = append(out, a)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	return out, nil
+}
+
+// Get liefert einen Anhang per ID.
+func (f *FakeAttachmentRepo) Get(_ context.Context, id int64) (core.Attachment, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.Err != nil {
+		return core.Attachment{}, f.Err
+	}
+	a, ok := f.attachments[id]
+	if !ok {
+		return core.Attachment{}, core.ErrNotFound
+	}
+	return a, nil
+}
+
+// Create fügt einen Anhang hinzu (ID/CreatedAt werden gesetzt).
+func (f *FakeAttachmentRepo) Create(_ context.Context, a core.Attachment) (core.Attachment, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.Err != nil {
+		return core.Attachment{}, f.Err
+	}
+	for _, existing := range f.attachments {
+		if existing.StoredName == a.StoredName && a.StoredName != "" {
+			return core.Attachment{}, fmt.Errorf("doppelter stored_name: %s", a.StoredName)
+		}
+	}
+	if a.ID == 0 {
+		a.ID = f.nextID
+		f.nextID++
+	}
+	if a.CreatedAt.IsZero() {
+		a.CreatedAt = time.Now()
+	}
+	f.attachments[a.ID] = a
+	return a, nil
+}
+
+// Delete entfernt einen Anhang.
+func (f *FakeAttachmentRepo) Delete(_ context.Context, id int64) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.Err != nil {
+		return f.Err
+	}
+	if _, ok := f.attachments[id]; !ok {
+		return core.ErrNotFound
+	}
+	delete(f.attachments, id)
+	return nil
+}
+
+// DeleteByContract entfernt alle Anhänge eines Vertrags (Kaskade).
+func (f *FakeAttachmentRepo) DeleteByContract(_ context.Context, contractID int64) ([]core.Attachment, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.Err != nil {
+		return nil, f.Err
+	}
+	var out []core.Attachment
+	for id, a := range f.attachments {
+		if a.ContractID == contractID {
+			out = append(out, a)
+			delete(f.attachments, id)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	return out, nil
+}
+
+// FakeFileStore ist ein In-Memory-FileStore (Map StoredName → Bytes).
+type FakeFileStore struct {
+	mu    sync.Mutex
+	files map[string][]byte
+	Err   error
+}
+
+// NewFakeFileStore erzeugt einen leeren Store.
+func NewFakeFileStore() *FakeFileStore {
+	return &FakeFileStore{files: map[string][]byte{}}
+}
+
+// Save schreibt die Daten und liefert die Byte-Zahl.
+func (f *FakeFileStore) Save(_ context.Context, storedName string, data io.Reader) (int64, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.Err != nil {
+		return 0, f.Err
+	}
+	b, err := io.ReadAll(data)
+	if err != nil {
+		return 0, err
+	}
+	if f.files == nil {
+		f.files = map[string][]byte{}
+	}
+	f.files[storedName] = b
+	return int64(len(b)), nil
+}
+
+// Load liefert die gespeicherten Bytes.
+func (f *FakeFileStore) Load(_ context.Context, storedName string) (io.ReadCloser, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.Err != nil {
+		return nil, f.Err
+	}
+	b, ok := f.files[storedName]
+	if !ok {
+		return nil, core.ErrNotFound
+	}
+	return io.NopCloser(bytes.NewReader(b)), nil
+}
+
+// Delete entfernt eine Datei; Unbekanntes ist kein Fehler (idempotent).
+func (f *FakeFileStore) Delete(_ context.Context, storedName string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.Err != nil {
+		return f.Err
+	}
+	delete(f.files, storedName)
+	return nil
+}
+
+// Has meldet, ob eine Datei existiert (nur für Tests).
+func (f *FakeFileStore) Has(storedName string) bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	_, ok := f.files[storedName]
+	return ok
 }

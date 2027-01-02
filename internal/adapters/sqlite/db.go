@@ -59,6 +59,16 @@ CREATE TABLE IF NOT EXISTS calendar_sync (
     event_id  TEXT NOT NULL,
     signature TEXT NOT NULL DEFAULT ''
 );
+CREATE TABLE IF NOT EXISTS attachments (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    contract_id INTEGER NOT NULL,
+    filename    TEXT    NOT NULL,
+    stored_name TEXT    NOT NULL UNIQUE,
+    content_type TEXT   NOT NULL DEFAULT '',
+    size        INTEGER NOT NULL DEFAULT 0,
+    created_at  TEXT    NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_attachments_contract ON attachments(contract_id);
 `
 	if _, err := db.Exec(schema); err != nil {
 		return err

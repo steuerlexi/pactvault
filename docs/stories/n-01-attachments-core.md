@@ -1,6 +1,6 @@
 # Story N-01 — Core: Attachment-Modell + SQLite-Repo
 
-Status: Geplant
+Status: Erledigt
 Traceability: REQ-115, REQ-116, REQ-118 → Design §23 (Core, SQLite)
 
 ## Definition
