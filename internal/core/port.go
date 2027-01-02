@@ -54,3 +54,19 @@ type SessionStore interface {
 	Valid(token string, now time.Time) bool
 	Delete(token string)
 }
+
+// CalendarSink schreibt Kalender-Events in einen externen Kalender
+// (REQ-112). Implementiert von adapters/gcal. Leere eventID = Neuanlage;
+// die zurückgegebene ID ist die Remote-ID des Events.
+type CalendarSink interface {
+	Upsert(ctx context.Context, ev CalendarEvent, eventID string) (string, error)
+	Delete(ctx context.Context, eventID string) error
+}
+
+// CalendarMappingRepo persistiert das Mapping Vertrag+Art → Event (REQ-111).
+// Implementiert von adapters/sqlite.
+type CalendarMappingRepo interface {
+	List(ctx context.Context) (map[string]MappedEvent, error)
+	Set(ctx context.Context, key string, mapped MappedEvent) error
+	Delete(ctx context.Context, key string) error
+}

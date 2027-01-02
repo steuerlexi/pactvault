@@ -714,11 +714,12 @@ type CalendarEvent struct {
 // Reihenfolge: Date → ContractID → Kind ("cancellation" vor "payment").
 func DesiredCalendarEvents(contracts []Contract, now time.Time) []CalendarEvent
 
-// Reconciliation: bestehendes Mapping (Key = ContractID+Kind → EventID)
-// vs. Soll-Events → {Create []CalendarEvent, Update []CalendarEvent,
-// Delete []string /*Google-Event-IDs*/}. Mapping-Einträge ohne Soll-Event
-// → Delete (z. B. Vertrag gelöscht/gekündigt, Datum entfernt).
-func ReconcileCalendar(desired []CalendarEvent, existing map[string]string) CalendarPlan
+// Reconciliation: bestehendes Mapping (Key = ContractID+Kind →
+// {EventID, Signature}) vs. Soll-Events → {Create, Update, Delete}-
+// Operationen. Mapping-Einträge ohne Soll-Event → Delete (z. B. Vertrag
+// gelöscht/gekündigt, Datum entfernt). Signature = EventSignature (Titel +
+// Description) für Change-Erkennung ohne Remote-Read.
+func ReconcileCalendar(desired []CalendarEvent, existing map[string]MappedEvent) CalendarPlan
 ```
 
 Mapping-Key: `"<contractID>:<kind>"`. Event-Titel/Description werden im
@@ -734,8 +735,8 @@ type CalendarSink interface {
     Delete(ctx context.Context, eventID string) error
 }
 type CalendarMappingRepo interface {
-    List(ctx context.Context) (map[string]string, error)
-    Set(ctx context.Context, key, eventID string) error
+    List(ctx context.Context) (map[string]MappedEvent, error)
+    Set(ctx context.Context, key string, mapped MappedEvent) error
     Delete(ctx context.Context, key string) error
 }
 ```
@@ -757,8 +758,9 @@ mit Mapping-Key (Defense in Depth). HTTP-Client injizierbar → `httptest`-Fake.
 
 ### Adapter: `adapters/sqlite/calendar_mapping_repo.go`
 
-Tabelle `calendar_sync (key TEXT PRIMARY KEY, event_id TEXT NOT NULL)` +
-idempotente `CREATE TABLE IF NOT EXISTS` in `db.go` (Muster: Migrationen).
+Tabelle `calendar_sync (key TEXT PRIMARY KEY, event_id TEXT NOT NULL,
+signature TEXT NOT NULL)` + idempotente `CREATE TABLE IF NOT EXISTS` in
+`db.go` (Muster: Migrationen).
 
 ### Syncer: `adapters/calendar` (REQ-113)
 
