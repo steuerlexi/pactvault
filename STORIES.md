@@ -94,6 +94,13 @@ Jede Story = eigener Branch `feature/<id>-<slug>`, **Tests zuerst**, QA-Gate vor
 | M-03 | CalendarSyncer + Trigger + Config | Erledigt | M-02 |
 | M-04 | API, Settings-UI, Deployment-Doku | Erledigt | M-03 |
 
+### Phase N — Dateianhänge
+| ID | Titel | Status | Abhängig von |
+|----|-------|--------|--------------|
+| N-01 | Core: Attachment-Modell + SQLite-Repo | Geplant | — |
+| N-02 | FileStore + HTTP-Endpoints + Kaskade | Geplant | N-01 |
+| N-03 | Frontend (Formular + Badge) + Doku | Geplant | N-02 |
+
 ## Parallelsierung
 - Nach **A-02** können A-03 und A-04 parallel laufen (unterschiedliche Dateien).
 - Nach **B-01** können B-02/B-03/B-04 parallel laufen.

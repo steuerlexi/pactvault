@@ -805,3 +805,124 @@ JSON-Key → Kalender mit Service-Account-E-Mail teilen → Env in Compose).
   Payload-Form (Ganztags-Datum), Fehler-Mapping.
 - `calendar`: Syncer mit Fakes (Plan-Anwendung, Teilfehler, leeres Soll).
 - `httpapi`: 401 ohne Auth; 503 wenn nicht konfiguriert; Sync-Ergebnis-JSON.
+
+---
+
+## 23. Dateianhänge (Phase N, REQ-115…REQ-119)
+
+Anhänge (z. B. Vertrags-PDF) liegen **außerhalb** der DB: Datei beim
+Adapter unter `<DB-Verzeichnis>/attachments/<uuid><ext>`, Metadaten in
+SQLite. Der Originalname ist nur Anzeigename — kein Pfadbestandteil.
+
+### Core (REQ-115/116, `core/attachment.go`)
+
+```go
+type Attachment struct {
+    ID         int64     `json:"id"`
+    ContractID int64     `json:"contract_id"`
+    Filename   string    `json:"filename"`    // Originalname (Anzeige)
+    StoredName string    `json:"-"`           // UUID-Dateiname (intern)
+    ContentType string    `json:"content_type"`
+    Size       int64     `json:"size"`
+    CreatedAt  time.Time `json:"created_at"`
+}
+
+const MaxAttachmentsPerContract = 20
+const DefaultMaxUploadMB = 25
+
+// ValidateAttachment prüft Name/Größe/Anzahl (reine Fehler, keine IO).
+// Fehler: ErrAttachNameRequired, ErrAttachTooLarge, ErrAttachTooMany.
+func ValidateAttachment(filename string, size int64, maxMB int, existing int) error
+
+// StoredNameFor baut den Storage-Namen: <randID>.<safe-ext>.
+// Die Extension wird geprüft (nur a-zA-Z0-9, maximal 5 Zeichen),
+// sonst ".bin". Kein Pfadseparator geht durch.
+func StoredNameFor(originalFilename string, randID string) string
+```
+
+`randID` kommt als Parameter rein (pure, testbar); Adapter liefern
+`uuid` aus `crypto/rand` (hex, 32 Zeichen).
+
+### Ports + Fakes (`core/port.go`, `core/fakes/fakes.go`)
+
+```go
+type AttachmentRepo interface {
+    ListByContract(ctx context.Context, contractID int64) ([]Attachment, error)
+    Get(ctx context.Context, id int64) (Attachment, error)
+    Create(ctx context.Context, a Attachment) (Attachment, error)
+    Delete(ctx context.Context, id int64) error
+    DeleteByContract(ctx context.Context, contractID int64) ([]Attachment, error) // Kaskade, liefert gelöschte (für FileStore)
+}
+
+type FileStore interface {
+    Save(ctx context.Context, storedName string, data io.Reader) (int64, error)
+    Load(ctx context.Context, storedName string) (io.ReadCloser, error)
+    Delete(ctx context.Context, storedName string) error
+}
+```
+
+`FakeAttachmentRepo` (Map + Zähler), `FakeFileStore` (Map[string][]byte).
+
+### Adapter: SQLite (`adapters/sqlite/attachment_repo.go`)
+
+Tabelle `attachments (id INTEGER PK AUTOINCREMENT, contract_id INTEGER NOT NULL,
+filename TEXT NOT NULL, stored_name TEXT NOT NULL UNIQUE, content_type TEXT NOT
+NULL DEFAULT '', size INTEGER NOT NULL, created_at TEXT NOT NULL)` +
+Index auf `contract_id`; idempotent in `db.go` (Muster Phase M).
+
+### Adapter: FileStore (`adapters/files/filestore.go`)
+
+`NewFileStore(dir string)` — `dir` wird bei Bedarf angelegt
+(`MkdirAll 0o750`). `Save` schreibt atomar-ish (temp + rename), liefert
+Byte-Zahl. Pfade: `dir/<storedName>` — storedName enthält nie `/` oder `..`
+(core-garantiert), trotzdem defensiv `filepath.Base`.
+
+### Config (REQ-115)
+
+`PACTVAULT_MAX_UPLOAD_MB` (Default `25`; <1 oder ungültig → Startfehler,
+Muster `REMINDER_DAYS`). Feld `MaxUploadMB int`.
+
+### HTTP (`adapters/httpapi/attachments.go`, REQ-117/118)
+
+- `POST /api/contracts/{id}/attachments`: `r.ParseMultipartForm(maxMB<<20)`;
+  Vertrag existieren? (404) → Anzahl prüfen via `ListByContract` (409) →
+  `ValidateAttachment` (400/413) → `FileStore.Save` → `AttachmentRepo.Create`
+  → 201 + JSON.
+- `GET /api/contracts/{id}/attachments` → `{"attachments": [...]}`.
+- `GET /api/attachments/{id}` → `FileStore.Load` + `Content-Disposition:
+  attachment; filename="<Originalname>"` (RFC-escapiert) + Content-Type.
+- `DELETE /api/attachments/{id}` → `Get` → `FileStore.Delete` (Fehler nur
+  Log) → `Repo.Delete` → 204.
+- Vertrags-Delete (`handleDeleteContract`): nach erfolgreichem
+  `Contracts.Delete` → `DeleteByContract` + je Datei `FileStore.Delete`.
+- Routen in `server.go` hinter `requireAuth`; Deps erweitern:
+  `Attachments core.AttachmentRepo`, `Files core.FileStore`,
+  `MaxUploadMB int` (aus Config gespiegelt).
+
+### Frontend (REQ-119)
+
+- `api.js`: `listAttachments(id)`, `uploadAttachment(id, file)`
+  (FormData → `request`-Variante ohne JSON-Content-Type), `deleteAttachment(id)`,
+  `attachmentDownloadURL(id)` (für Download-Link mit Token/Cookie).
+- `ContractForm.svelte`: Abschnitt „Anhänge" — Liste (📎 Name, Größe als
+  „x,x MB", Download-Link, Löschen mit `confirm()`), Datei-Input +
+  „Hochladen"-Button. Bei `id == null` (neuer Vertrag): Abschnitt
+  Hinweis „Erst speichern, dann Anhänge anhängen" + deaktiviert; nach
+  erfolgreichem `createContract` wird die ID übernommen und ein
+  ausstehender Upload automatisch ausgelöst.
+- `ContractTile.svelte`: 📎-Badge mit Anhang-Zahl. Damit keine n+1-Abfragen
+  entstehen, liefert `handleListContracts` die Zähler direkt mit (neues Feld
+  `attachment_count` im Listen-JSON, ein `GROUP BY`-Query im Repo). Das Tile
+  zeigt das Badge, wenn der Wert > 0 ist.
+
+### Tests (Fake-basiert, REQ-092)
+
+- `core`: ValidateAttachment (Grenzen: maxMB*1024*1024, existing=20 →
+  ErrAttachTooMany, leerer Name), StoredNameFor (Extension-Whitelist,
+  kein `/`/`..`, Fallback `.bin`).
+- `sqlite`: Create/Get/ListByContract/Delete/DeleteByContract, Unique auf
+  stored_name, Migration idempotent (Mehrfach-Migrate).
+- `httpapi`: 401 ohne Auth; 404 unbekannter Vertrag; 409 bei 20. Anhang;
+  413 bei > maxMB; Upload→List→Download (Body + Disposition + Type)→
+  Delete-Zyklus mit FakeFileStore/FakeAttachmentRepo; Kaskade bei
+  Vertrags-Delete (Repo + Store geräumt).
