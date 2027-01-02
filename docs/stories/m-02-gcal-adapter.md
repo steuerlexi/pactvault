@@ -1,6 +1,6 @@
 # Story M-02 — Google-Adapter + Mapping-Repo
 
-Status: Geplant
+Status: Erledigt
 Traceability: REQ-112 → Design §22 (Adapter)
 
 ## Definition

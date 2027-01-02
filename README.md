@@ -15,6 +15,7 @@ als eigenständige Docker-Anwendung ohne HA-Abhängigkeit.
 - ✏️ Vollständiges CRUD direkt im Browser
 - 💰 Summary-Leiste: aktive/gekündigte Zähler + **Monats-Gesamtkosten** (Zyklus-normiert)
 - 🔔 Fälligkeitserinnerungen via Webhook / Telegram
+- 📅 **Google Kalender Integration**: Zahlungen + Kündigungs-Deadlines als Kalender-Events (Service Account, auto + manuell)
 - 📊 Statistiken: Monatskosten, pro Kategorie, Trend
 - 📥 Import/Export als CSV & JSON
 - 🔐 Einzelner Login (Passwort + Session) — optional zusätzlich **OIDC-Login**
@@ -88,6 +89,11 @@ lokal). Komplette Referenz:
 | `PACTVAULT_OIDC_CLIENT_SECRET` | OIDC: Client-Secret | — |
 | `PACTVAULT_OIDC_REDIRECT_URI` | OIDC: Callback-URL (`…/api/auth/oidc/callback`) | — |
 | `PACTVAULT_OIDC_SCOPES` | OIDC: Scopes | `openid profile email` |
+| `GOOGLE_SERVICE_ACCOUNT_FILE` / `GOOGLE_SERVICE_ACCOUNT_JSON` | Google Kalender: Service-Account-Schlüssel (leer = aus) | — |
+| `GOOGLE_CALENDAR_ID` | Google Kalender: Zielkalender-ID | `primary` |
+| `CALENDAR_REMINDER_DAYS` | Google Kalender: Erinnerungen in Minuten (kommagetrennt) | Kalender-Defaults |
+
+👉 Schritt-für-Schritt-Anleitung: [`docs/guide/google-calendar.md`](docs/guide/google-calendar.md)
 
 ### Ohne Compose (`docker run`)
 

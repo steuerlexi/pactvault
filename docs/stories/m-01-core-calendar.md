@@ -1,6 +1,6 @@
 # Story M-01 — Core: Kalender-Events + Reconciliation
 
-Status: Geplant
+Status: Erledigt
 Traceability: REQ-110, REQ-111 → Design §22 (Core)
 
 ## Definition

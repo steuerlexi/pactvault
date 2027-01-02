@@ -115,6 +115,10 @@ export const api = {
 
 	// ---- Statistik ----
 	stats: (months) => request('GET', '/stats' + (months ? `?months=${months}` : '')),
+
+	// ---- Google Kalender (Phase M) ----
+	calendarStatus: () => request('GET', '/calendar/status'),
+	calendarSync: () => request('POST', '/calendar/sync'),
 }
 
 export default api

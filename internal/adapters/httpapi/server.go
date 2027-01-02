@@ -5,6 +5,8 @@ package httpapi
 import (
 	"io/fs"
 	"net/http"
+	"sync"
+	"time"
 
 	"github.com/steuerlexi/pactvault/internal/adapters/config"
 	"github.com/steuerlexi/pactvault/internal/core"
@@ -19,6 +21,9 @@ type Deps struct {
 	Contracts  core.ContractRepo
 	Categories core.CategoryRepo
 	Notifier   core.Notifier
+	// CalendarSync ist der optionale Kalender-Sync (Phase M, REQ-113).
+	// Nil oder nicht konfiguriert → Kalender-Routen liefern 503.
+	CalendarSync CalendarSyncer
 }
 
 // Server bündelt Abhängigkeiten und baut den Route-Handler.
@@ -30,6 +35,11 @@ type Server struct {
 	deps     Deps
 	oidc     OIDCProvider // nil → OIDC deaktiviert (Story G-02)
 	staticFS fs.FS        // eingebettetes Frontend (nil → keine SPA-Routen)
+
+	// Kalender-Sync-Status (REQ-114), in-memory.
+	calMu         sync.Mutex
+	calLastSync   time.Time
+	calLastResult string
 }
 
 // New erzeugt einen Server.
@@ -88,6 +98,10 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("POST /api/categories", s.requireAuth(http.HandlerFunc(s.handleCreateCategory)))
 
 	mux.Handle("GET /api/stats", s.requireAuth(http.HandlerFunc(s.handleStats)))
+
+	// Google Kalender (Phase M, REQ-113/114)
+	mux.Handle("GET /api/calendar/status", s.requireAuth(http.HandlerFunc(s.handleCalendarStatus)))
+	mux.Handle("POST /api/calendar/sync", s.requireAuth(http.HandlerFunc(s.handleCalendarSync)))
 
 	// MCP-Zugriff für KI-Clients (Story G-01) — Streamable-HTTP-Transport,
 	// Auth via statischer MCP-Token oder Session (siehe requireMCPAuth).

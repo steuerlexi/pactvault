@@ -18,6 +18,11 @@
 	let importResult = $state(null)
 	let serverUrl = $state('')
 
+	// Google Kalender (Phase M, REQ-114)
+	let calStatus = $state(null) // {configured, last_sync?, last_result?}
+	let calSyncing = $state(false)
+	let calMessage = $state('')
+
 	// Update-Check (Story F-03)
 	let updateState = $state('idle') // idle | checking | up-to-date | available | error
 	let updateResult = $state(null)
@@ -46,7 +51,32 @@
 
 		// Kategorien laden
 		loadCategories()
+
+		// Kalender-Status laden (REQ-114)
+		loadCalendarStatus()
 	})
+
+	async function loadCalendarStatus() {
+		try {
+			calStatus = await api.calendarStatus()
+		} catch {
+			calStatus = null
+		}
+	}
+
+	async function runCalendarSync() {
+		calSyncing = true
+		calMessage = ''
+		try {
+			const r = await api.calendarSync()
+			calMessage = `${r.created} erstellt, ${r.updated} aktualisiert, ${r.deleted} gelöscht`
+			await loadCalendarStatus()
+		} catch (e) {
+			calMessage = 'Fehler: ' + e.message
+		} finally {
+			calSyncing = false
+		}
+	}
 
 	function applyTheme(t) {
 		const root = document.documentElement
@@ -262,6 +292,70 @@
 				</button>
 			</form>
 		{/if}
+	</div>
+
+	<div class="section">
+		<h3>Google Kalender</h3>
+
+		{#if calStatus && !calStatus.configured}
+			<p class="hint">
+				Nicht konfiguriert — Zahlungsfälligkeiten und
+				Kündigungs-Deadlines werden aktuell nicht in einen Kalender
+				übertragen.
+			</p>
+		{:else if calStatus && calStatus.last_sync}
+			<p class="hint">
+				Letzter Sync:
+				{new Date(calStatus.last_sync).toLocaleString('de-DE')}
+				{#if calStatus.last_result}— {calStatus.last_result}{/if}
+			</p>
+		{:else if calStatus}
+			<p class="hint">Konfiguriert — noch kein Sync gelaufen.</p>
+		{/if}
+
+		{#if calMessage}
+			<p class="hint">{calMessage}</p>
+		{/if}
+
+		<button
+			onclick={runCalendarSync}
+			disabled={calSyncing || (calStatus !== null && !calStatus.configured)}
+		>
+			{calSyncing ? 'Sync läuft …' : 'Jetzt synchronisieren'}
+		</button>
+
+		<details class="calendar-guide">
+			<summary>Einrichtung (Schritt für Schritt)</summary>
+			<ol>
+				<li>
+					In der <a
+						href="https://console.cloud.google.com"
+						target="_blank"
+						rel="noreferrer">Google Cloud Console</a
+					> ein Projekt anlegen und die <strong>Google Calendar
+						API</strong> aktivieren.
+				</li>
+				<li>
+					Unt „IAM &amp; Verwaltung → Dienstkonten" ein
+					<strong>Dienstkonto</strong> anlegen und einen
+					<strong>JSON-Schlüssel</strong> herunterladen.
+				</li>
+				<li>
+					Den Zielkalender in Google Kalender mit der
+					Dienstkonto-E-Mail teilen (Berechtigung
+					„Alle Ereignisse bearbeiten").
+				</li>
+				<li>
+					Die JSON-Datei in das PactVault-Volume legen und in der
+					<code>.env</code> setzen:
+					<code>GOOGLE_SERVICE_ACCOUNT_FILE=/data/google-key.json</code>
+					und optional <code>GOOGLE_CALENDAR_ID</code>
+					(Standard: <code>primary</code>).
+				</li>
+				<li>PactVault neu starten — Termine werden automatisch
+					übernommen (stündlich + bei jeder Vertrags-Änderung).</li>
+			</ol>
+		</details>
 	</div>
 
 	<div class="section">
@@ -617,5 +711,19 @@
 	.small {
 		font-size: 0.8rem;
 		margin: 0;
+	}
+	.calendar-guide {
+		margin-top: 0.75rem;
+		font-size: 0.9rem;
+	}
+	.calendar-guide summary {
+		cursor: pointer;
+		color: var(--accent);
+	}
+	.calendar-guide ol {
+		margin: 0.5rem 0 0;
+		padding-left: 1.25rem;
+		display: grid;
+		gap: 0.35rem;
 	}
 </style>

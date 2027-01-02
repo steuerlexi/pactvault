@@ -111,11 +111,16 @@ func main() {
 		log.Println("oidc: relying party enabled")
 	}
 
+	deps := httpapi.Deps{
+		Contracts:  contractRepo,
+		Categories: categoryRepo,
+	}
+	if calendarSyncer != nil {
+		deps.CalendarSync = calendarSyncer
+	}
+
 	srv := httpapi.New(cfg, sessions, clock.SystemClock{}, verifier).
-		WithDeps(httpapi.Deps{
-			Contracts:  contractRepo,
-			Categories: categoryRepo,
-		}).
+		WithDeps(deps).
 		WithStatic(web.FS()).
 		WithOIDC(oidcProvider)
 

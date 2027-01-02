@@ -46,6 +46,16 @@ services:
       - PACTVAULT_OIDC_CLIENT_SECRET=${PACTVAULT_OIDC_CLIENT_SECRET:-}
       - PACTVAULT_OIDC_REDIRECT_URI=${PACTVAULT_OIDC_REDIRECT_URI:-}
       - PACTVAULT_OIDC_SCOPES=${PACTVAULT_OIDC_SCOPES:-openid profile email}
+
+      # Google Kalender (optional — Phase M). Beide Service-Account-Quellen
+      # leer = deaktiviert. Einrichtung: docs/guide/google-calendar.md.
+      # Datei-Variante: Schlüssel ins Volume legen, z.B.
+      #   docker compose cp google-key.json pactvault:/data/google-key.json
+      # und GOOGLE_SERVICE_ACCOUNT_FILE=/data/google-key.json setzen.
+      - GOOGLE_SERVICE_ACCOUNT_FILE=${GOOGLE_SERVICE_ACCOUNT_FILE:-}
+      - GOOGLE_SERVICE_ACCOUNT_JSON=${GOOGLE_SERVICE_ACCOUNT_JSON:-}
+      - GOOGLE_CALENDAR_ID=${GOOGLE_CALENDAR_ID:-primary}
+      - CALENDAR_REMINDER_DAYS=${CALENDAR_REMINDER_DAYS:-}
     
     healthcheck:
       test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8080/healthz"]
