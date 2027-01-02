@@ -1,6 +1,6 @@
 # Story N-03 — Frontend + Doku
 
-Status: Geplant
+Status: Erledigt
 Traceability: REQ-119 → Design §23 (Frontend)
 
 ## Definition
