@@ -4,6 +4,7 @@ package fakes
 
 import (
 	"context"
+	"fmt"
 	"sort"
 	"strings"
 	"sync"
@@ -307,4 +308,103 @@ func (f *FakeSessionStore) Delete(token string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	delete(f.tokens, token)
+}
+
+// Compile-Checks: Kalender-Fakes implementieren die Ports (M-01).
+var (
+	_ core.CalendarSink        = (*FakeCalendarSink)(nil)
+	_ core.CalendarMappingRepo = (*FakeCalendarMappingRepo)(nil)
+)
+
+// FakeCalendarSink sammelt Events in-Slice und zählt Aufrufe.
+type FakeCalendarSink struct {
+	mu       sync.Mutex
+	Upserts  []core.CalendarEvent
+	EventIDs []string // die übergebene eventID je Upsert ("" = Create)
+	Deletes  []string
+	Err      error // wenn gesetzt, scheitern alle Operationen
+	nextID   int64
+}
+
+// NewFakeCalendarSink erzeugt einen leeren Fake-Sink.
+func NewFakeCalendarSink() *FakeCalendarSink {
+	return &FakeCalendarSink{}
+}
+
+// Upsert merkt sich das Event und liefert (simulierte) Remote-IDs.
+func (f *FakeCalendarSink) Upsert(_ context.Context, ev core.CalendarEvent, eventID string) (string, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.Err != nil {
+		return "", f.Err
+	}
+	f.Upserts = append(f.Upserts, ev)
+	f.EventIDs = append(f.EventIDs, eventID)
+	if eventID == "" {
+		f.nextID++
+		eventID = fmt.Sprintf("fake-evt-%d", f.nextID)
+	}
+	return eventID, nil
+}
+
+// Delete merkt sich die gelöschte ID.
+func (f *FakeCalendarSink) Delete(_ context.Context, eventID string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.Err != nil {
+		return f.Err
+	}
+	f.Deletes = append(f.Deletes, eventID)
+	return nil
+}
+
+// FakeCalendarMappingRepo ist ein In-Memory-Mapping (Key → MappedEvent).
+type FakeCalendarMappingRepo struct {
+	mu  sync.Mutex
+	m   map[string]core.MappedEvent
+	Err error
+}
+
+// NewFakeCalendarMappingRepo erzeugt ein leeres Mapping.
+func NewFakeCalendarMappingRepo() *FakeCalendarMappingRepo {
+	return &FakeCalendarMappingRepo{m: map[string]core.MappedEvent{}}
+}
+
+// List liefert eine Kopie des Mappings.
+func (f *FakeCalendarMappingRepo) List(_ context.Context) (map[string]core.MappedEvent, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.Err != nil {
+		return nil, f.Err
+	}
+	out := make(map[string]core.MappedEvent, len(f.m))
+	for k, v := range f.m {
+		out[k] = v
+	}
+	return out, nil
+}
+
+// Set legt/überschreibt einen Mapping-Eintrag.
+func (f *FakeCalendarMappingRepo) Set(_ context.Context, key string, mapped core.MappedEvent) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.Err != nil {
+		return f.Err
+	}
+	if f.m == nil {
+		f.m = map[string]core.MappedEvent{}
+	}
+	f.m[key] = mapped
+	return nil
+}
+
+// Delete entfernt einen Mapping-Eintrag.
+func (f *FakeCalendarMappingRepo) Delete(_ context.Context, key string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.Err != nil {
+		return f.Err
+	}
+	delete(f.m, key)
+	return nil
 }

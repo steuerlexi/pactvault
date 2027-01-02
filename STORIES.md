@@ -86,6 +86,14 @@ Jede Story = eigener Branch `feature/<id>-<slug>`, **Tests zuerst**, QA-Gate vor
 | L-01 | Kündigungsfrist-Tracking (Feld + Deadline + Erinnerung) | Erledigt | — |
 | L-02 | Globaler Duplikat-Report (Gruppe-Ansicht) | Erledigt | — |
 
+### Phase M — Google Kalender Integration
+| ID | Titel | Status | Abhängig von |
+|----|-------|--------|--------------|
+| M-01 | Core: Kalender-Events + Reconciliation | Geplant | — |
+| M-02 | Google-Adapter (Service Account) + Mapping-Repo | Geplant | M-01 |
+| M-03 | CalendarSyncer + Trigger + Config | Geplant | M-02 |
+| M-04 | API, Settings-UI, Deployment-Doku | Geplant | M-03 |
+
 ## Parallelsierung
 - Nach **A-02** können A-03 und A-04 parallel laufen (unterschiedliche Dateien).
 - Nach **B-01** können B-02/B-03/B-04 parallel laufen.

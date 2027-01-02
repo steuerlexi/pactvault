@@ -683,3 +683,125 @@ normalisiertem Attribut:
   Contract in mehreren Gruppen, leerer Input.
 - `httpapi`: 401 ohne Session; leer → `{"groups": []}`; zwei Seeds mit
   gleichem Attribut → eine Gruppe mit zwei Contracts.
+
+---
+
+## 22. Google Kalender Integration (Phase M, REQ-110…REQ-114)
+
+Anbindung via **Service Account** (nur ausgehende HTTPS-Calls → funktioniert
+mit LAN-HTTP, kein Redirect/Consent-Screen-Theater, keine Token-Expiry).
+Terminarten: Zahlungs-Event (`next_payment`) + Kündigungs-Event (Deadline
+aus L-01). Ganztägige Events (keine Zeitzonen-Fricke); Erinnerungen laufen
+über die Kalender-Defaults bzw. optionale `event_reminders`.
+
+### Core (REQ-110/REQ-111, `core/calendar.go`)
+
+```go
+type CalendarEventKind string // "payment" | "cancellation"
+
+type CalendarEvent struct {
+    ContractID int64
+    Kind       CalendarEventKind
+    Date       string // YYYY-MM-DD (Ganztags)
+    Title      string
+    Description string
+}
+
+// DesiredCalendarEvents: pro aktivem Vertrag mit next_payment ein
+// Zahlungs-Event; falls notice_months gesetzt, zusätzlich ein
+// Kündigungs-Event an der Deadline (core.CancellationDeadline, REQ-105).
+// Überspringt: gekündigte Verträge, fehlende Daten. Determinierte
+// Reihenfolge: Date → ContractID → Kind ("cancellation" vor "payment").
+func DesiredCalendarEvents(contracts []Contract, now time.Time) []CalendarEvent
+
+// Reconciliation: bestehendes Mapping (Key = ContractID+Kind →
+// {EventID, Signature}) vs. Soll-Events → {Create, Update, Delete}-
+// Operationen. Mapping-Einträge ohne Soll-Event → Delete (z. B. Vertrag
+// gelöscht/gekündigt, Datum entfernt). Signature = EventSignature (Titel +
+// Description) für Change-Erkennung ohne Remote-Read.
+func ReconcileCalendar(desired []CalendarEvent, existing map[string]MappedEvent) CalendarPlan
+```
+
+Mapping-Key: `"<contractID>:<kind>"`. Event-Titel/Description werden im
+Core gebaut (pure, testbar): Titel `PactVault: <Name> — fällig am
+TT.MM.JJJJ` bzw. `… — kündbar bis TT.MM.JJJJ`; Description mit Anbieter,
+monatlichen Kosten, Kategorie, URL (Markdown-freie Klartextzeilen).
+
+### Ports + Fakes (`core/port.go`, `core/fakes.go`)
+
+```go
+type CalendarSink interface {
+    Upsert(ctx context.Context, ev CalendarEvent, eventID string) (string, error) // leer eventID = create, sonst update
+    Delete(ctx context.Context, eventID string) error
+}
+type CalendarMappingRepo interface {
+    List(ctx context.Context) (map[string]MappedEvent, error)
+    Set(ctx context.Context, key string, mapped MappedEvent) error
+    Delete(ctx context.Context, key string) error
+}
+```
+
+`FakeCalendarSink` (Events in-Slice, ruft `Calls`-Counter auf),
+`FakeCalendarMappingRepo` (Map).
+
+### Adapter: `adapters/gcal` (REQ-112)
+
+Handgeschriebene REST-Calls + `oauth2/google`-JWT-Config (steht als
+indirekte Dep in `go.mod`; `cloud.google.com/go/auth` via JWT — bewusst
+KEIN großes `google.golang.org/api/calendar/v3`, nur 2 Endpunkte nötig).
+Kalender-Basis: `https://www.googleapis.com/calendar/v3/calendars/{calendarID}/events`.
+Token-Endpoint `oauth2.TokenSource` mit `google.JWTConfig` (Scope
+`calendar.googleapis.com/auth/calendar`). Service-Account-JSON: Datei-Pfad
+oder inline (Env `GOOGLE_SERVICE_ACCOUNT_FILE` / `GOOGLE_SERVICE_ACCOUNT_JSON`).
+Payload: Ganztags (`date`, kein `dateTime`), `extendedProperties.private`
+mit Mapping-Key (Defense in Depth). HTTP-Client injizierbar → `httptest`-Fake.
+
+### Adapter: `adapters/sqlite/calendar_mapping_repo.go`
+
+Tabelle `calendar_sync (key TEXT PRIMARY KEY, event_id TEXT NOT NULL,
+signature TEXT NOT NULL)` + idempotente `CREATE TABLE IF NOT EXISTS` in
+`db.go` (Muster: Migrationen).
+
+### Syncer: `adapters/calendar` (REQ-113)
+
+`CalendarSyncer{repo, mapping, sink, log}`: `Sync(ctx)` = List Contracts →
+`DesiredCalendarEvents` → `ReconcileCalendar` → anwenden (Create/Update →
+`Upsert`, danach Mapping `Set`/`Delete`; Delete → `Sink.Delete` + Mapping
+`Delete`). Gibtes `SyncResult{Created, Updated, Deleted int, Err error}`.
+Fehler am einzelnen Event → loggen + weitersynchronisieren (Best Effort).
+
+Trigger:
+- **Scheduler**: `Scheduler` bekommt optionalen `syncer` (nil = aus); in
+  `checkAndNotify` zusätzlich `syncer.Sync(ctx)` (Fehler nur Log).
+- **On-Change**: HTTP-Handler für Create/Update/Delete rufen nach erfolgreichem
+  Response asynchron `syncer.Sync` (goroutine, Fehler nur Log; nie den Request).
+- **Manuell**: `POST /api/calendar/sync` → synchron `Sync` → JSON
+  `{"created":n,"updated":n,"deleted":n}`; 503 wenn nicht konfiguriert.
+
+### Config (REQ-112)
+
+`GOOGLE_SERVICE_ACCOUNT_FILE`/`GOOGLE_SERVICE_ACCOUNT_JSON` (leer =
+deaktiviert), `GOOGLE_CALENDAR_ID` (Default `primary`),
+`CALENDAR_REMINDER_DAYS` (optional, kommagetrennt, z. B. `0,1440` — Minuten
+vor Termin; ungültig → Startfehler, Muster `REMINDER_DAYS`).
+
+### Frontend (REQ-114)
+
+`api.calendarSync()` in `api.js`; Abschnitt „Google Kalender" in
+`Settings.svelte`: Status-Zeile (konfiguriert? — Server liefert
+`GET /api/calendar/status` → `{"configured":bool,"last_sync":string|null,"last_result":string|null}`),
+Button „Jetzt synchronisieren" (Ladezustand + Ergebnis-Meldung),
+eingeklappte Anleitung (GCP-Projekt → Calendar API → Service Account →
+JSON-Key → Kalender mit Service-Account-E-Mail teilen → Env in Compose).
+
+### Tests (Fake-basiert, REQ-092)
+
+- `core`: Soll-Events (aktiv+Datum, gekündigt übersprungen, ohne notice →
+  kein Kündigungs-Event, Deadline-Berechnung), Determinismus,
+  Reconciliation (Neu→Create, geändert→Update, raus→Delete, leer),
+  Titel/Description-Format.
+- `sqlite`: Mapping-Repo Set/List/Delete/Override, Restart-Persistenz.
+- `gcal`: `httptest`-Fake-Google (Token + Events-List/Insert/Patch/Delete),
+  Payload-Form (Ganztags-Datum), Fehler-Mapping.
+- `calendar`: Syncer mit Fakes (Plan-Anwendung, Teilfehler, leeres Soll).
+- `httpapi`: 401 ohne Auth; 503 wenn nicht konfiguriert; Sync-Ergebnis-JSON.
