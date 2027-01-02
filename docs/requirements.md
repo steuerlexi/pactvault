@@ -160,3 +160,13 @@ Jedes Requirement hat eine ID für Traceability (→ `docs/design.md`, `STORIES.
 | REQ-112 | M | Google-Adapter über Service Account (Env `GOOGLE_SERVICE_ACCOUNT_FILE` als JSON-Datei-Pfad oder `GOOGLE_SERVICE_ACCOUNT_JSON` inline; `GOOGLE_CALENDAR_ID`, Default `primary`; leer = Integration deaktiviert). Nur ausgehende Schreibzugriffe; Events sind ganztägig (Titel/Description nach Design §22). |
 | REQ-113 | M | Sync-Trigger: (a) stündlicher Scheduler-Hook, (b) bei Vertrags-Create/Update/Delete ein asynchroner Best-Effort-Sync, (c) manuell `POST /api/calendar/sync` (authentifiziert, liefert Sync-Ergebnis). Fehler werden geloggt, sabotieren nie den API-Request. |
 | REQ-114 | M | Frontend: Abschnitt „Google Kalender" in den Einstellungen — Status (konfiguriert ja/nein, letzter Sync-Zeitpunkt + Ergebnis), Button „Jetzt synchronisieren", kurze Einrichtungs-Anleitung (Service Account + Kalender freigeben). |
+
+## 19. Dateianhänge (Phase N)
+
+| ID | Prio | Requirement |
+|----|------|-------------|
+| REQ-115 | M | Anhänge an Verträgen: `Attachment{ID, ContractID, Filename, StoredName, ContentType, Size, CreatedAt}`. Pro Vertrag maximal **20** Anhänge; pro Datei maximal `PACTVAULT_MAX_UPLOAD_MB` (Default **25**, ungültig → Startfehler). Alle Dateitypen erlaubt; nur Name/Größe/Anzahl werden geprüft. |
+| REQ-116 | M | Speicherung: Dateien liegen außer der DB unter `<DB-Verzeichnis>/attachments/` (Container: `/data/attachments/`), Storage-Name ist immer eine **UUID** mit sicherer Extension — der Originalname wird nie als Pfadkomponente übernommen (kein Path-Traversal). Metadaten in SQLite-Tabelle `attachments` (idempotente Migration). |
+| REQ-117 | M | API (alle authentifiziert): `POST /api/contracts/{id}/attachments` (multipart, Feld `file`; 404 unbekannter Vertrag, 409 Anzahl-Limit, 413 Größen-Limit), `GET /api/contracts/{id}/attachments` (Liste), `GET /api/attachments/{id}` (Download mit `Content-Disposition` + Originalname), `DELETE /api/attachments/{id}` (204; entfernt DB-Eintrag **und** Datei). |
+| REQ-118 | M | Kaskade: Das Löschen eines Vertrags entfernt alle seine Anhänge (DB + Dateien). Der JSON/CSV-Export bleibt unverändert (Anhänge werden **nicht** exportiert). |
+| REQ-119 | M | Frontend: Abschnitt „Anhänge" im Vertrag-Formular (Liste mit Name/Größe, Upload, Löschen mit Rückfrage; bei noch nicht gespeicherten Verträgen deaktiviert, auto-upload nach dem ersten Speichern). 📎-Badge mit Anzahl auf der Kachel, wenn Anhänge existieren. |

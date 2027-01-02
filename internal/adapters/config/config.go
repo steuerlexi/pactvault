@@ -6,6 +6,8 @@ import (
 	"os"
 	"strconv"
 	"strings"
+
+	"github.com/steuerlexi/pactvault/internal/core"
 )
 
 // Config sind die Laufzeit-Einstellungen (REQ-081).
@@ -52,6 +54,11 @@ type Config struct {
 	// CalendarReminderDays sind optionale Erinnerungs-Vorläufe in Minuten
 	// (kommagetrennt, z. B. "0,1440"); leer = Kalender-Defaults.
 	CalendarReminderDays []int
+
+	// MaxUploadMB ist das Größen-Limit pro Dateianhang (REQ-115,
+	// Env PACTVAULT_MAX_UPLOAD_MB). Default 25; < 1 oder ungültig ist
+	// ein Startfehler (Muster: REMINDER_DAYS).
+	MaxUploadMB int
 }
 
 // GoogleCalendarConfigured meldet, ob die Kalender-Integration konfiguriert
@@ -145,6 +152,16 @@ func Load() (Config, error) {
 		if c.NotifySMTPTo == "" {
 			return Config{}, fmt.Errorf("NOTIFY_SMTP_TO fehlt (bei NOTIFY_SMTP_HOST Pflicht)")
 		}
+	}
+
+	// Dateianhänge (N-01, REQ-115): Größen-Limit pro Datei.
+	c.MaxUploadMB = core.DefaultMaxUploadMB
+	if v := os.Getenv("PACTVAULT_MAX_UPLOAD_MB"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 1 {
+			return Config{}, fmt.Errorf("PACTVAULT_MAX_UPLOAD_MB ungültig: %q", v)
+		}
+		c.MaxUploadMB = n
 	}
 
 	return c, nil

@@ -14,6 +14,7 @@ func clearEnv(t *testing.T) {
 		"NOTIFY_SMTP_FROM", "NOTIFY_SMTP_TO", "NOTIFY_SMTP_MODE",
 		"GOOGLE_SERVICE_ACCOUNT_FILE", "GOOGLE_SERVICE_ACCOUNT_JSON",
 		"GOOGLE_CALENDAR_ID", "CALENDAR_REMINDER_DAYS",
+		"PACTVAULT_MAX_UPLOAD_MB",
 	} {
 		os.Unsetenv(k)
 	}
@@ -265,6 +266,39 @@ func TestCalendarReminderDaysInvalid(t *testing.T) {
 		os.Setenv("CALENDAR_REMINDER_DAYS", bad)
 		if _, err := Load(); err == nil {
 			t.Errorf("CALENDAR_REMINDER_DAYS=%q sollte Fehler sein", bad)
+		}
+	}
+}
+
+func TestMaxUploadMBDefaults(t *testing.T) {
+	clearEnv(t)
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	if cfg.MaxUploadMB != 25 {
+		t.Errorf("default: %d, erwartet 25", cfg.MaxUploadMB)
+	}
+}
+
+func TestMaxUploadMBFromEnv(t *testing.T) {
+	clearEnv(t)
+	os.Setenv("PACTVAULT_MAX_UPLOAD_MB", "50")
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	if cfg.MaxUploadMB != 50 {
+		t.Errorf("env: %d, erwartet 50", cfg.MaxUploadMB)
+	}
+}
+
+func TestMaxUploadMBInvalid(t *testing.T) {
+	for _, bad := range []string{"0", "-1", "abc", "2.5"} {
+		clearEnv(t)
+		os.Setenv("PACTVAULT_MAX_UPLOAD_MB", bad)
+		if _, err := Load(); err == nil {
+			t.Errorf("PACTVAULT_MAX_UPLOAD_MB=%q sollte Startfehler sein", bad)
 		}
 	}
 }

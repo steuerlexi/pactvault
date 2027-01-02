@@ -2,6 +2,7 @@ package core
 
 import (
 	"context"
+	"io"
 	"time"
 )
 
@@ -69,4 +70,24 @@ type CalendarMappingRepo interface {
 	List(ctx context.Context) (map[string]MappedEvent, error)
 	Set(ctx context.Context, key string, mapped MappedEvent) error
 	Delete(ctx context.Context, key string) error
+}
+
+// AttachmentRepo persistiert Anhang-Metadaten (REQ-115/118).
+// Implementiert von adapters/sqlite.
+type AttachmentRepo interface {
+	ListByContract(ctx context.Context, contractID int64) ([]Attachment, error)
+	Get(ctx context.Context, id int64) (Attachment, error)
+	Create(ctx context.Context, a Attachment) (Attachment, error)
+	Delete(ctx context.Context, id int64) error
+	// DeleteByContract entfernt alle Anhänge eines Vertrags (Kaskade,
+	// REQ-118) und liefert ihre Metadaten (für das Aufräumen im FileStore).
+	DeleteByContract(ctx context.Context, contractID int64) ([]Attachment, error)
+}
+
+// FileStore persistiert Anhang-Dateien außerhalb der DB (REQ-116).
+// Implementiert von adapters/files; storedName enthält nie Pfade.
+type FileStore interface {
+	Save(ctx context.Context, storedName string, data io.Reader) (int64, error)
+	Load(ctx context.Context, storedName string) (io.ReadCloser, error)
+	Delete(ctx context.Context, storedName string) error
 }
