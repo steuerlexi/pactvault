@@ -13,8 +13,10 @@ import (
 	"time"
 
 	"github.com/steuerlexi/pactvault/internal/adapters/auth"
+	"github.com/steuerlexi/pactvault/internal/adapters/calendar"
 	"github.com/steuerlexi/pactvault/internal/adapters/clock"
 	"github.com/steuerlexi/pactvault/internal/adapters/config"
+	"github.com/steuerlexi/pactvault/internal/adapters/gcal"
 	"github.com/steuerlexi/pactvault/internal/adapters/httpapi"
 	"github.com/steuerlexi/pactvault/internal/adapters/notify"
 	oidcadapter "github.com/steuerlexi/pactvault/internal/adapters/oidc"
@@ -71,6 +73,26 @@ func main() {
 		log.Println("reminder: email notifier enabled")
 	}
 
+	// Google-Kalender-Sync (Phase M, REQ-112/113): nur bauen, wenn konfiguriert.
+	var calendarSyncer *calendar.Syncer
+	if cfg.GoogleCalendarConfigured() {
+		creds := []byte(cfg.GoogleServiceAccountJSON)
+		if cfg.GoogleServiceAccountFile != "" {
+			b, err := os.ReadFile(cfg.GoogleServiceAccountFile)
+			if err != nil {
+				log.Fatalf("google calendar: keyfile nicht lesbar: %v", err)
+			}
+			creds = b
+		}
+		client, err := gcal.NewClient(context.Background(), creds, cfg.GoogleCalendarID)
+		if err != nil {
+			log.Fatalf("google calendar: %v", err)
+		}
+		client.Reminders = cfg.CalendarReminderDays
+		calendarSyncer = calendar.NewSyncer(contractRepo, sqlite.NewCalendarMappingRepo(db), client, clock.SystemClock{})
+		log.Println("calendar: google sync enabled")
+	}
+
 	// OIDC-Provider (Story G-02): nur bauen, wenn konfiguriert.
 	var oidcProvider httpapi.OIDCProvider
 	oidcCfg := oidcadapter.Config{
@@ -109,12 +131,21 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	// Reminder-Scheduler starten (falls Notifier konfiguriert)
-	if len(notifiers) > 0 {
+	// Reminder-Scheduler starten (falls Notifier oder Kalender-Sync konfiguriert)
+	if len(notifiers) > 0 || calendarSyncer != nil {
 		sysClock := clock.SystemClock{}
 		scheduler := reminder.NewScheduler(contractRepo, notifiers, sysClock, cfg.ReminderDays, cfg.ReminderCancellationDays)
+		if calendarSyncer != nil {
+			syncer := calendarSyncer
+			scheduler.WithCalendarSync(func(ctx context.Context) {
+				if _, err := syncer.Sync(ctx); err != nil {
+					log.Printf("calendar: sync failed: %v", err)
+				}
+			})
+		}
 		scheduler.Start(ctx)
-		log.Printf("reminder: scheduler started (days=%d, cancellation_days=%d, interval=1h)", cfg.ReminderDays, cfg.ReminderCancellationDays)
+		log.Printf("reminder: scheduler started (days=%d, cancellation_days=%d, calendar=%v, interval=1h)",
+			cfg.ReminderDays, cfg.ReminderCancellationDays, calendarSyncer != nil)
 	} else {
 		log.Println("reminder: no notifiers configured, scheduler disabled")
 	}

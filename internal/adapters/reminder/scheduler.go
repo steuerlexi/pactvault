@@ -19,6 +19,8 @@ type Scheduler struct {
 	// (REQ-107), unabhängig von days.
 	cancelDays int
 	interval   time.Duration
+	// syncCalendar ist der optionale Kalender-Sync-Hook (REQ-113); nil = aus.
+	syncCalendar func(ctx context.Context)
 }
 
 // NewScheduler erstellt einen Reminder-Scheduler.
@@ -31,6 +33,14 @@ func NewScheduler(repo core.ContractRepo, notifiers []core.Notifier, clock core.
 		cancelDays: cancelDays,
 		interval:   1 * time.Hour, // stündlich prüfen
 	}
+}
+
+// WithCalendarSync registriert den optionalen Kalender-Sync-Hook (REQ-113).
+// Der Hook wird am Ende jedes checkAndNotify-Laufs aufgerufen; Fehler
+// loggt der Aufrufer selbst. Nil = deaktiviert.
+func (s *Scheduler) WithCalendarSync(fn func(ctx context.Context)) *Scheduler {
+	s.syncCalendar = fn
+	return s
 }
 
 // Start startet den Scheduler als Goroutine. Er läuft bis ctx abgebrochen wird.
@@ -118,6 +128,11 @@ func (s *Scheduler) checkAndNotify(ctx context.Context) {
 
 			log.Printf("reminder: cancellation sent for contract %d (%s)", c.ID, c.Name)
 		}
+	}
+
+	// Kalender-Sync (REQ-113): Best Effort am Ende jedes Laufs.
+	if s.syncCalendar != nil {
+		s.syncCalendar(ctx)
 	}
 }
 

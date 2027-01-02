@@ -12,6 +12,8 @@ func clearEnv(t *testing.T) {
 		"REMINDER_CANCELLATION_DAYS", "NOTIFY_WEBHOOK_URL",
 		"NOTIFY_SMTP_HOST", "NOTIFY_SMTP_PORT", "NOTIFY_SMTP_USER", "NOTIFY_SMTP_PASS",
 		"NOTIFY_SMTP_FROM", "NOTIFY_SMTP_TO", "NOTIFY_SMTP_MODE",
+		"GOOGLE_SERVICE_ACCOUNT_FILE", "GOOGLE_SERVICE_ACCOUNT_JSON",
+		"GOOGLE_CALENDAR_ID", "CALENDAR_REMINDER_DAYS",
 	} {
 		os.Unsetenv(k)
 	}
@@ -202,5 +204,67 @@ func TestConfigSMTPRecipients(t *testing.T) {
 	got3 := (Config{NotifySMTPTo: "a@x.de,, ,b@y.de"}).SMTPRecipients()
 	if len(got3) != 2 || got3[0] != "a@x.de" || got3[1] != "b@y.de" {
 		t.Errorf("recipients = %v, want [a@x.de b@y.de]", got3)
+	}
+}
+
+func TestGoogleCalendarDefaults(t *testing.T) {
+	clearEnv(t)
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	if cfg.GoogleServiceAccountFile != "" || cfg.GoogleServiceAccountJSON != "" {
+		t.Errorf("sollte deaktiviert sein: %+v", cfg)
+	}
+	if cfg.GoogleCalendarConfigured() {
+		t.Error("GoogleCalendarConfigured() = true ohne Config")
+	}
+	if cfg.GoogleCalendarID != "primary" {
+		t.Errorf("calendar-id-default: %s", cfg.GoogleCalendarID)
+	}
+	if cfg.CalendarReminderDays != nil {
+		t.Errorf("reminder-default sollte nil sein: %v", cfg.CalendarReminderDays)
+	}
+}
+
+func TestGoogleCalendarFromEnv(t *testing.T) {
+	clearEnv(t)
+	os.Setenv("GOOGLE_SERVICE_ACCOUNT_FILE", "/secrets/gcal.json")
+	os.Setenv("GOOGLE_CALENDAR_ID", "family@group.calendar.google.com")
+	os.Setenv("CALENDAR_REMINDER_DAYS", "0,1440")
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	if !cfg.GoogleCalendarConfigured() {
+		t.Error("GoogleCalendarConfigured() = false mit File-Config")
+	}
+	if cfg.GoogleCalendarID != "family@group.calendar.google.com" {
+		t.Errorf("calendar-id: %s", cfg.GoogleCalendarID)
+	}
+	if len(cfg.CalendarReminderDays) != 2 || cfg.CalendarReminderDays[0] != 0 || cfg.CalendarReminderDays[1] != 1440 {
+		t.Errorf("reminder-days: %v", cfg.CalendarReminderDays)
+	}
+}
+
+func TestGoogleCalendarInlineJSONConfigured(t *testing.T) {
+	clearEnv(t)
+	os.Setenv("GOOGLE_SERVICE_ACCOUNT_JSON", `{"type":"service_account"}`)
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	if !cfg.GoogleCalendarConfigured() {
+		t.Error("inline JSON zählt auch als konfiguriert")
+	}
+}
+
+func TestCalendarReminderDaysInvalid(t *testing.T) {
+	for _, bad := range []string{"abc", "-5", "10,x"} {
+		clearEnv(t)
+		os.Setenv("CALENDAR_REMINDER_DAYS", bad)
+		if _, err := Load(); err == nil {
+			t.Errorf("CALENDAR_REMINDER_DAYS=%q sollte Fehler sein", bad)
+		}
 	}
 }
